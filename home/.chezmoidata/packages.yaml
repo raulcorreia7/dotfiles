@@ -4,7 +4,7 @@
 #
 # Rule: use the OS package manager. Add the tool's official repository when upstream runs one
 # and it is newer than the distro (`repos`). Only when a manager has no package at all does
-# mise supply it (`mise`). Runtimes (node, go, python, ...) always belong to mise:
+# mise supply it (`mise`), or, for a desktop app on apt that mise cannot install, a snap (`snap`). Runtimes (node, go, python, ...) always belong to mise:
 # private_dot_config/mise/config.toml.tmpl. One owner per tool, never two.
 #
 # Names differ by manager, so the same tool appears once per manager. Keep `base` minimal.
@@ -92,6 +92,7 @@ packages:
       - shfmt
       - btop
       - fastfetch
+      - showmethekey # on-screen keys for screencasts; a snap on apt
     work:
       - docker
       - docker-buildx
@@ -139,6 +140,14 @@ packages:
     work:
       - docker-desktop
 
+  # Desktop apps on apt machines that apt, upstream repos and mise all lack. Installed by
+  # run_onchange_before_15-packages-snap.sh.tmpl, which also connects the plugs in `snapPlugs`.
+  snap:
+    base: []
+    personal:
+      - showmethekey # on-screen keys for screencasts (Wayland); upstream ships no deb or flatpak
+    work: []
+
   # Tools mise supplies because that manager has no package: apt has no gitui or difftastic,
   # and no current neovim (the PPAs carry old or pre-release builds).
   mise:
@@ -146,3 +155,10 @@ packages:
       - difftastic
       - gitui
       - neovim
+
+# Snap plugs that are not auto-connected, per snap. showmethekey reads /dev/input through them:
+# https://snapcraft.io/showmethekey
+snapPlugs:
+  showmethekey:
+    - raw-input
+    - hardware-observe

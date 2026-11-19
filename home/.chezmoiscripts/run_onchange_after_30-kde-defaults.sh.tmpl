@@ -1,4 +1,4 @@
-{{- /* KDE only: alacritty as the terminal, and default applications per MIME type. */ -}}
+{{- /* KDE only: alacritty as the terminal, default applications per MIME type, and app shortcuts. */ -}}
 {{- if eq .chezmoi.os "linux" -}}
 #!/bin/sh
 set -eu
@@ -36,6 +36,13 @@ set_terminal() {
   kwriteconfig6 --file kglobalshortcutsrc --group services --group Alacritty.desktop --key _launch --notify "Ctrl+Alt+T"
 }
 
+# set_shortcut ENTRY KEYS: global shortcut that launches ENTRY; skipped when ENTRY is missing.
+# kglobalaccel reads it at the next login.
+set_shortcut() {
+  command -v kwriteconfig6 >/dev/null 2>&1 && has_entry "$1" || return 0
+  kwriteconfig6 --file kglobalshortcutsrc --group services --group "$1" --key _launch --notify "$2"
+}
+
 set_mime_defaults() {
   command -v kwriteconfig6 >/dev/null 2>&1 || return 0
   set_default firefox.desktop \
@@ -62,6 +69,7 @@ main() {
   is_kde || return 0
   set_terminal
   set_mime_defaults
+  set_shortcut showmethekey-toggle.desktop "Meta+Shift+K"
 }
 
 main "$@"

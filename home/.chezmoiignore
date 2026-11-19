@@ -3,9 +3,11 @@
 # Docs that live next to configs, such as nvim's.
 **/README.md
 
-# ALSA is Linux only.
+# Linux only: ALSA (yeti-monitor) and the Show Me The Key launcher.
 {{ if ne .chezmoi.os "linux" -}}
 .local/bin/yeti-monitor
+.local/bin/showmethekey-toggle
+.local/share/applications/showmethekey-toggle.desktop
 {{ end -}}
 
 # Inference endpoint config only where one is set (aiUrl, asked on `chezmoi init`).

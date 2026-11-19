@@ -79,6 +79,8 @@ own apt repository or PPA and it beats the distro (gh, eza, mise), that reposito
 where a manager has no package does `mise` supply the tool: today that is neovim, gitui and
 difftastic on apt, while Arch and Homebrew install them natively. Runtimes (node, go, python,
 rust, ...) always come from `mise` (`home/private_dot_config/mise/config.toml.tmpl`).
+A desktop app that apt, upstream and `mise` all lack comes from a snap on apt machines (`snap` in
+`packages.yaml`; today only showmethekey, which Arch gets from pacman).
 
 Nothing is pinned. zimfw, its modules, the terminal font, the alacritty themes and tmux
 plugins are fetched from upstream's latest (`home/.chezmoiexternal.toml.tmpl`) and refreshed
