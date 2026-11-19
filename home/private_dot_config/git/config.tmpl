@@ -53,3 +53,7 @@
     dshow = -c diff.external=difft show --ext-diff
     dlog = -c diff.external=difft log -p --ext-diff
     dst = -c diff.external=difft stash show --ext-diff -p
+
+# This machine's own settings; never managed. Last, so it overrides the above.
+[include]
+    path = ~/.config/git/config.local

@@ -45,7 +45,7 @@ home/
   .chezmoiscripts/                    packages, runtimes, font cache, KDE defaults
   private_dot_config/shell/           shell runtime and prompt
   private_dot_config/shell/conf.d/    one file per tool: fzf, mise, nnn, zoxide, ...
-  private_dot_config/<app>/           app configs
+  private_dot_config/<app>/           app configs; most load a local file (see "This machine only")
   private_dot_local/bin/              our scripts: dotfiles-update, yeti-monitor
   private_dot_ssh/                    ssh defaults; no hosts
   dot_omp/                            omp config; extensions come from my omp-extensions repo (run_after script)
@@ -93,11 +93,29 @@ weekly by `chezmoi apply`, or at once by `dotfiles-update`.
   apt lacks it, list it under `packages.mise.apt` too.
 - **Runtime:** add it to the mise config.
 - **Script:** `home/private_dot_local/bin/executable_<name>`.
-- **Alias for every machine:** `home/dot_alias`. For one machine only: `~/.alias.local`.
-- **Machine-local shell setting:** `~/.config/shell/env.local`.
-  Both local files are loaded if present and never managed.
+- **Alias:** `home/dot_alias`.
 - **Shell setup for a tool:** a new file in `home/private_dot_config/shell/conf.d/`, loaded in
   name order. Write settings as defaults (`: "${VAR:=value}"`) so `env.local` can override them.
-  For work or one host only, make it a `.sh.tmpl` wrapped in `{{ if eq .profile "work" }}`.
-- **Shell setup for one machine only:** your own `*.sh` in `~/.config/shell/conf.d/`; chezmoi
-  leaves it alone.
+- **Work or one host only:** make the file a `.tmpl` and wrap it in
+  `{{ if eq .profile "work" }}` (or `.host`), or list it in `home/.chezmoiignore`.
+
+## This machine only
+
+Each config loads a local file of yours when it exists. chezmoi never writes, reads or commits
+these, so you can change one machine without touching the repo. Each wins over the shared settings.
+
+| What | Your file |
+| --- | --- |
+| Shell variables (loaded first, so `conf.d` defaults yield to them) | `~/.config/shell/env.local` |
+| Shell aliases | `~/.alias.local` |
+| Shell setup | any `*.sh` in `~/.config/shell/conf.d/`; name it `zz-*.sh` to run last |
+| git | `~/.config/git/config.local` |
+| tmux | `~/.config/tmux/tmux.local.conf` |
+| alacritty | `~/.config/alacritty/local.toml` |
+| ghostty | `~/.config/ghostty/config.local` |
+| mise tools | `~/.config/mise/config.local.toml` |
+| neovim plugins | any new file in `~/.config/nvim/lua/plugins/` |
+| ssh hosts | `~/.ssh/config.d/hosts` |
+
+superfile and opencode have no include. Edit their files in place: `chezmoi diff` shows the
+change, `chezmoi apply` asks before overwriting it, and `chezmoi re-add` moves it into the repo.
