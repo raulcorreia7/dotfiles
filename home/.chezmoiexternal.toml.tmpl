@@ -1,5 +1,6 @@
 # Third-party files and repos, fetched on `chezmoi apply` and refreshed weekly.
-# Nothing here is vendored in this repo, and nothing is pinned: all of it tracks upstream's latest.
+# Nothing here is vendored in this repo, and nothing is pinned without a reason next to the pin:
+# the rest tracks upstream's latest.
 
 # zsh framework; `zimfw init` (see shell/zsh.zsh) installs the modules listed in zimrc.
 [".local/share/zim/zimfw.zsh"]
@@ -18,6 +19,16 @@
     type = "git-repo"
     url = "https://github.com/tmux-plugins/tpm.git"
     refreshPeriod = "168h"
+
+# nnn plugins; shell/conf.d/nnn.sh binds them to keys. Pinned to the installed nnn's release, as
+# upstream's getplugs does, because plugins on master can need a newer nnn. Skipped until nnn is installed.
+{{ if lookPath "nnn" -}}
+[".config/nnn/plugins"]
+    type = "archive"
+    url = "https://github.com/jarun/nnn/archive/refs/tags/v{{ output "nnn" "-V" | trim }}.tar.gz"
+    stripComponents = 2
+    include = ["*/plugins/*"]
+{{ end -}}
 
 {{ if eq .chezmoi.os "linux" -}}
 # The terminal font. macOS gets it from a Homebrew cask instead (see packages.yaml).
