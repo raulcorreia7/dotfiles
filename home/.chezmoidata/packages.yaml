@@ -10,9 +10,11 @@
 # Names differ by manager, so the same tool appears once per manager. Keep `base` minimal.
 
 # Official apt repositories, added before installing. Skipped when already configured.
+# An entry with `ppa` is a Launchpad PPA, added on Ubuntu only. mise documents its PPA for
+# Ubuntu 26.04+ (https://mise.jdx.dev/installing-mise.html); Debian would need `extrepo enable mise`.
 repos:
   apt:
-    - { name: mise, key: "https://mise.jdx.dev/gpg-key.pub", url: "https://mise.jdx.dev/deb", suite: stable, components: main }
+    - { name: mise, ppa: jdxcode/mise }
     - { name: github-cli, key: "https://cli.github.com/packages/githubcli-archive-keyring.gpg", url: "https://cli.github.com/packages", suite: stable, components: main }
     - { name: eza, key: "https://raw.githubusercontent.com/eza-community/eza/main/deb.asc", url: "http://deb.gierens.de", suite: stable, components: main }
     - { name: docker, key: "https://download.docker.com/linux/ubuntu/gpg", url: "https://download.docker.com/linux/ubuntu", suite: codename, components: stable }

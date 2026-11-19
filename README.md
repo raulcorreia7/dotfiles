@@ -75,7 +75,7 @@ shared defaults live in `config.d/zz-defaults`. Put each machine's own entries i
 ## Tools
 
 Use the OS package manager first (`home/.chezmoidata/packages.yaml`). Where upstream runs its
-own apt repository and it beats the distro (gh, eza, mise), that repository is added too. Only
+own apt repository or PPA and it beats the distro (gh, eza, mise), that repository is added too. Only
 where a manager has no package does `mise` supply the tool: today that is neovim, gitui and
 difftastic on apt, while Arch and Homebrew install them natively. Runtimes (node, go, python,
 rust, ...) always come from `mise` (`home/private_dot_config/mise/config.toml.tmpl`).

@@ -51,11 +51,27 @@ add_repo() {
   repo_added=1
 }
 
+# add_ppa OWNER/NAME: add a Launchpad PPA; add-apt-repository fetches its key. Ubuntu and its
+# derivatives only: anywhere else the PPA is skipped with a note.
+add_ppa() {
+  grep -rqsF "ppa.launchpadcontent.net/$1/" /etc/apt/sources.list /etc/apt/sources.list.d && return 0
+  case " $(. /etc/os-release && echo "$ID ${ID_LIKE:-}") " in
+    *" ubuntu "*) ;;
+    *) echo "ppa:$1 needs Ubuntu: skipping" >&2; return 0 ;;
+  esac
+  as_root add-apt-repository -y --no-update "ppa:$1"
+  repo_added=1
+}
+
 # Needs root only when a repo or package is missing; upgrades are left to the OS.
 main() {
   repo_added=
 {{- range $repos }}
+{{-   if hasKey . "ppa" }}
+  add_ppa {{ .ppa }}
+{{-   else }}
   add_repo {{ .name }} {{ .key }} {{ .url }} {{ .suite }} {{ .components }}
+{{-   end }}
 {{- end }}
 
   # shellcheck disable=SC2046
