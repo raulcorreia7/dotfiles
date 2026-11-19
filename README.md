@@ -44,6 +44,7 @@ home/
   .chezmoitemplates/                  shared template snippets
   .chezmoiscripts/                    packages, runtimes, font cache, KDE defaults
   private_dot_config/shell/           shell runtime and prompt
+  private_dot_config/shell/conf.d/    one file per tool: fzf, mise, nnn, zoxide, ...
   private_dot_config/<app>/           app configs
   private_dot_local/bin/              our scripts: dotfiles-update, yeti-monitor
   private_dot_ssh/                    ssh defaults; no hosts
@@ -93,3 +94,8 @@ weekly by `chezmoi apply`, or at once by `dotfiles-update`.
 - **Alias for every machine:** `home/dot_alias`. For one machine only: `~/.alias.local`.
 - **Machine-local shell setting:** `~/.config/shell/env.local`.
   Both local files are loaded if present and never managed.
+- **Shell setup for a tool:** a new file in `home/private_dot_config/shell/conf.d/`, loaded in
+  name order. Write settings as defaults (`: "${VAR:=value}"`) so `env.local` can override them.
+  For work or one host only, make it a `.sh.tmpl` wrapped in `{{ if eq .profile "work" }}`.
+- **Shell setup for one machine only:** your own `*.sh` in `~/.config/shell/conf.d/`; chezmoi
+  leaves it alone.

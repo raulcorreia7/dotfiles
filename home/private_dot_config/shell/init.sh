@@ -56,5 +56,13 @@ fi
 [ -n "${ZSH_VERSION:-}" ] && . "$SHELL_DIR/zsh.zsh"
 [ -r "$HOME/.alias" ] && . "$HOME/.alias"
 [ -r "$HOME/.alias.local" ] && . "$HOME/.alias.local"
-. "$SHELL_DIR/tools.sh"
+
+# One file per tool, in name order; each skips itself when its tool is missing.
+# chezmoi leaves files it does not manage alone, so a machine can add its own here.
+for _f in "$SHELL_DIR"/conf.d/*.sh; do
+  # shellcheck source=/dev/null
+  [ -r "$_f" ] && . "$_f"
+done
+unset _f
+
 dot_interactive && . "$SHELL_DIR/tmux.sh"
