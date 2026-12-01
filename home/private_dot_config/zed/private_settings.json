@@ -1,0 +1,81 @@
+{
+  "agent_servers": {
+    "cursor": {
+      "type": "registry"
+    },
+    "github-copilot-cli": {
+      "type": "registry"
+    },
+    "codex-acp": {
+      "type": "registry"
+    },
+    "claude-acp": {
+      "type": "registry"
+    }
+  },
+  "base_keymap": "VSCode",
+  "vim_mode": true,
+  "relative_line_numbers": true,
+  "vim": {
+    "use_system_clipboard": "always"
+  },
+  "theme": {
+    "mode": "system",
+    "light": "VSCode Light Modern",
+    "dark": "VSCode Dark Modern"
+  },
+  "icon_theme": "Material Icon Theme",
+  "auto_install_extensions": {
+    "vscode-dark-modern": true,
+    "vscode-light-modern": true,
+    "material-icon-theme": true,
+    "toml": true,
+    "dockerfile": true,
+    "docker-compose": true,
+    "env": true,
+    "git-firefly": true,
+    "make": true,
+    "sql": true,
+    "terraform": true,
+    "csv": true,
+    "log": true,
+    "ini": true,
+    "basher": true,
+    "github-actions": true,
+    "editorconfig": true
+  },
+  "autosave": "off",
+  "format_on_save": "on",
+  "ensure_final_newline_on_save": true,
+  "remove_trailing_whitespace_on_save": true,
+  "restore_on_startup": "last_workspace",
+  "cursor_blink": false,
+  "show_whitespaces": "selection",
+  "inlay_hints": { "enabled": true },
+  "git": { "inline_blame": { "enabled": true } },
+  "telemetry": { "diagnostics": false, "metrics": false },
+  "buffer_font_family": "JetBrainsMono Nerd Font",
+  "buffer_font_size": 16,
+  "ui_font_size": 17,
+  "minimap": { "show": "auto" },
+  "tab_bar": { "show": true },
+  "toolbar": { "breadcrumbs": true },
+  "tabs": {
+    "file_icons": true,
+    "git_status": true,
+    "close_position": "right"
+  },
+  "preview_tabs": { "enabled": true },
+  "project_panel": {
+    "dock": "left",
+    "file_icons": true,
+    "git_status": true,
+    "indent_guides": { "show": "always" }
+  },
+  "git_panel": { "dock": "left" },
+  "outline_panel": { "dock": "left" },
+  "terminal": { "dock": "bottom" },
+  "agent": { "dock": "right" },
+  "colorize_brackets": true,
+  "scrollbar": { "show": "auto" }
+}
