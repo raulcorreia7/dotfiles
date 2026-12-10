@@ -1,0 +1,51 @@
+{
+  "$schema": "https://www.schemastore.org/claude-code-keybindings.json",
+  "$docs": "https://code.claude.com/docs/en/keybindings",
+  "bindings": [
+    {
+      "context": "Global",
+      "bindings": {
+        "ctrl+t": "app:toggleTranscript",
+        "alt+t": "app:toggleTodos",
+        "ctrl+o": "app:toggleTranscript"
+      }
+    },
+    {
+      "context": "Chat",
+      "bindings": {
+        "alt+z": "chat:undo",
+        "ctrl+g": "chat:externalEditor",
+        "ctrl+l": "chat:clearInput",
+        "ctrl+q": "chat:queueSubmit",
+        "alt+m": "chat:modelPicker"
+      }
+    },
+    {
+      "context": "Scroll",
+      "bindings": {
+        "ctrl+shift+up": "scroll:lineUp",
+        "ctrl+shift+down": "scroll:lineDown",
+        "ctrl+alt+u": "scroll:halfPageUp",
+        "ctrl+alt+d": "scroll:halfPageDown",
+        "ctrl+alt+b": "scroll:fullPageUp",
+        "ctrl+alt+f": "scroll:fullPageDown",
+        "ctrl+home": "scroll:top",
+        "ctrl+end": "scroll:bottom"
+      }
+    },
+    {
+      "context": "ModelPicker",
+      "bindings": {
+        "alt+,": "modelPicker:decreaseEffort",
+        "alt+.": "modelPicker:increaseEffort"
+      }
+    },
+    {
+      "context": "EffortSlider",
+      "bindings": {
+        "alt+,": "effortSlider:decreaseEffort",
+        "alt+.": "effortSlider:increaseEffort"
+      }
+    }
+  ]
+}

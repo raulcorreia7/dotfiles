@@ -1,0 +1,51 @@
+{
+  "$schema": "https://opencode.ai/v2/cli.json",
+  "diffs": {
+    "wrap": "word"
+  },
+  "session": {
+    "sidebar": "hide",
+    "scrollbar": true,
+    "thinking": "hide",
+    "submit_scroll": "bottom",
+    "tps": true,
+    "permissions": "autoaccept"
+  },
+  "animations": true,
+  "scroll": {
+    "acceleration": false
+  },
+  "tabs": {
+    "mode": "auto"
+  },
+  "plugins": [
+    "./codex-effort"
+  ],
+  "keybinds": {
+    "variant.cycle": "<leader>v",
+    "session.toggle.thinking": "ctrl+t",
+    "session.verbosity.cycle": "ctrl+o",
+    "open.menu": "<leader>o",
+    "prompt.editor": "ctrl+g,<leader>e",
+    "input.undo": "alt+z,ctrl+-,super+z",
+    "input.redo": "alt+shift+z,ctrl+.,super+shift+z",
+    "session.find": "f3,<leader>f,super+f",
+    "messages.copy": "alt+shift+c,<leader>y",
+    "app.clear": "ctrl+l",
+    "prompt.queue": "ctrl+q,<leader>return",
+    "model.list": "alt+m,<leader>m",
+    "agent.list": "alt+a,<leader>a",
+    "session.sidebar.toggle": "alt+s,<leader>b",
+    "session.child.next": "alt+shift+right,right",
+    "session.child.previous": "alt+shift+left,left",
+    "session.parent": "alt+shift+up,up",
+    "session.first": "home,ctrl+home,alt+home",
+    "session.last": "end,ctrl+end,ctrl+alt+g",
+    "session.line.up": "ctrl+shift+up,ctrl+alt+y",
+    "session.line.down": "ctrl+shift+down,ctrl+alt+e",
+    "session.page.up": "pageup,ctrl+alt+b",
+    "session.page.down": "pagedown,ctrl+alt+f",
+    "session.half.page.up": "ctrl+alt+u",
+    "session.half.page.down": "ctrl+alt+d"
+  }
+}
