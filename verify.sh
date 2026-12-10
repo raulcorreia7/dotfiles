@@ -110,6 +110,14 @@ for rel, needle in override_checks:
     if not p.is_file() or needle not in p.read_text(encoding="utf-8"):
         errors.append(f"missing local override hook '{needle}' in {rel}")
 
+# Post-quantum SSH KEX must be pinned in rendered zz-defaults when ssh supports it.
+if shutil.which("ssh"):
+    kex_supported = subprocess.check_output(["ssh", "-Q", "kex"], text=True).splitlines()
+    if any(k in kex_supported for k in ("mlkem768x25519-sha256", "sntrup761x25519-sha512", "sntrup761x25519-sha512@openssh.com")):
+        zz = (home / ".ssh/config.d/zz-defaults").read_text(encoding="utf-8")
+        if not re.search(r"^\s*KexAlgorithms\s+\^(mlkem768x25519-sha256|sntrup761x25519-sha512)", zz, re.M):
+            errors.append("rendered .ssh/config.d/zz-defaults missing PQ hybrid KexAlgorithms")
+
 # Package single-owner & duplicate checks.
 pkgs = yaml.safe_load((repo / "home/.chezmoidata/packages.yaml").read_text(encoding="utf-8"))["packages"]
 all_native = set()
@@ -169,6 +177,28 @@ PY
   fi
 }
 
+check_post_quantum() {
+  step "post-quantum encryption (SSH KEX, OpenSSL TLS KEM, age)"
+  if has ssh; then
+    first_kex=$(ssh -G localhost 2>/dev/null | awk '/^kexalgorithms /{print $2; exit}' | cut -d, -f1)
+    case "$first_kex" in
+      mlkem768x25519-sha256 | mlkem768nistp256-sha256 | sntrup761x25519-sha512 | sntrup761x25519-sha512@openssh.com)
+        printf '  ssh kex: %s\n' "$first_kex"
+        ;;
+      *) die "SSH effective KexAlgorithms does not prefer a PQ hybrid KEX (first: ${first_kex:-none})" ;;
+    esac
+  fi
+  if has openssl; then
+    kem=$(openssl list -kem-algorithms 2>/dev/null | grep -oE 'X25519MLKEM768|ML-KEM-768' | head -n 1 || true)
+    [ -n "$kem" ] || die "OpenSSL does not expose X25519MLKEM768 or ML-KEM-768"
+    printf '  openssl kem: %s\n' "$kem"
+  fi
+  if has age-keygen; then
+    age-keygen --help 2>&1 | grep -qiE 'ML-KEM-768|age1pq1' || die "age-keygen lacks post-quantum hybrid support"
+    printf '  age: post-quantum ML-KEM-768 supported\n'
+  fi
+}
+
 check_live_home() {
   step "live \$HOME folders, symlinks, units, and yeti-monitor"
   for d in "$HOME/.local/bin" "$HOME/.agents/skills" "$HOME/.config/systemd/user"; do
@@ -182,6 +212,7 @@ check_live_home() {
     done
   fi
   [ -x "$HOME/.local/bin/yeti-monitor" ] && "$HOME/.local/bin/yeti-monitor" --if-present status
+  check_post_quantum
 }
 
 main() {

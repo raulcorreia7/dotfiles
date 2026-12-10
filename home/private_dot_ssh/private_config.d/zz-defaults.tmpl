@@ -1,0 +1,18 @@
+{{- $pqKex := list -}}
+{{- if lookPath "ssh" -}}
+{{-   $supported := output "ssh" "-Q" "kex" | splitList "\n" -}}
+{{-   range (list "mlkem768x25519-sha256" "sntrup761x25519-sha512" "sntrup761x25519-sha512@openssh.com") -}}
+{{-     if has . $supported -}}
+{{-       $pqKex = append $pqKex . -}}
+{{-     end -}}
+{{-   end -}}
+{{- end -}}
+# Defaults for every host. Named zz- so it is read after your own entries, because ssh keeps
+# the first value it finds. Your hosts go in other files here, e.g. ~/.ssh/config.d/hosts.
+Host *
+    AddKeysToAgent yes
+    ServerAliveInterval 30
+    ServerAliveCountMax 4
+{{- if $pqKex }}
+    KexAlgorithms ^{{ join "," $pqKex }}
+{{- end }}
