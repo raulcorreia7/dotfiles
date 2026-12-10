@@ -11,6 +11,9 @@ hosts:
         - docker
         - docker-buildx
         - docker-compose
+        - podman
+        - podman-compose
+        - podman-desktop
         - rizin
   p14s: # laptop, Arch
     packages: {}

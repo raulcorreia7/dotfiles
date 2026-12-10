@@ -40,12 +40,12 @@
 .cargo/config.toml
 {{ end -}}
 
-# Paru config only where paru is installed.
-{{ if not (and (eq .chezmoi.os "linux") (lookPath "paru")) -}}
-.config/paru/paru.conf
-{{ end -}}
-
 # Retired in favor of zellij; remove these lines to re-enable tmux.
 .config/tmux/**
 .config/shell/tmux.sh
 .local/bin/tmux-prune
+
+# Paru config only where paru is installed.
+{{ if not (and (eq .chezmoi.os "linux") (lookPath "paru")) -}}
+.config/paru/paru.conf
+{{ end -}}

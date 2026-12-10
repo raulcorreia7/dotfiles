@@ -1,0 +1,46 @@
+// Swap layouts matching default.kdl so swap layouts keep the zjstatus bar
+// instead of reverting to Zellij's built-in tab-bar + status-bar.
+tab_template name="ui" {
+    children
+    pane size=1 borderless=true {
+        plugin location="zjstatus"
+    }
+}
+
+swap_tiled_layout name="vertical" {
+    ui max_panes=5 {
+        pane split_direction="vertical" {
+            pane
+            pane { children; }
+        }
+    }
+    ui max_panes=8 {
+        pane split_direction="vertical" {
+            pane
+            pane { pane; pane; pane; pane; }
+        }
+    }
+}
+
+swap_tiled_layout name="horizontal" {
+    ui max_panes=4 {
+        pane
+        pane
+    }
+    ui max_panes=8 {
+        pane {
+            pane split_direction="vertical" { children; }
+            pane split_direction="vertical" { pane; pane; pane; pane; }
+        }
+    }
+}
+
+swap_tiled_layout name="stacked" {
+    ui min_panes=4 {
+        pane stacked=true { children; }
+    }
+}
+
+swap_floating_layout name="staggered" {
+    floating_panes
+}

@@ -1,4 +1,5 @@
 {
+  "cli_default_open_behavior": "existing_window",
   "agent_servers": {
     "codex-acp": {
       "type": "registry"
@@ -9,7 +10,7 @@
   },
   "base_keymap": "VSCode",
   "vim_mode": true,
-  "relative_line_numbers": true,
+  "relative_line_numbers": "enabled",
   "vim": {
     "use_system_clipboard": "always"
   },

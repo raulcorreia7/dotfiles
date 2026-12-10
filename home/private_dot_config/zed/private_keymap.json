@@ -1,0 +1,8 @@
+[
+  {
+    "context": "Workspace",
+    "bindings": {
+      "alt-shift-v": "workspace::ToggleVimMode"
+    }
+  }
+]
