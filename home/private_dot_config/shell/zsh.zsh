@@ -1,6 +1,3 @@
-# zsh only: zimfw (framework) and Powerlevel10k (prompt). Sourced by init.sh.
-# chezmoi fetches zimfw.zsh (.chezmoiexternal.toml); zimrc lists the modules.
-
 export ZIM_HOME="${XDG_DATA_HOME:-$HOME/.local/share}/zim"
 export ZIM_CONFIG_FILE="$SHELL_DIR/zimrc"
 
@@ -9,23 +6,25 @@ ZSH_AUTOSUGGEST_STRATEGY=(history completion)
 POWERLEVEL9K_INSTANT_PROMPT=off
 
 if [[ -r $ZIM_HOME/zimfw.zsh ]]; then
-  # Install missing modules and rebuild init.zsh when zimrc changed.
-  if [[ ! $ZIM_HOME/init.zsh -nt $ZIM_CONFIG_FILE ]]; then
-    source $ZIM_HOME/zimfw.zsh init -q
-  fi
+  [[ $ZIM_HOME/init.zsh -nt $ZIM_CONFIG_FILE ]] || source "$ZIM_HOME/zimfw.zsh" init -q
+  [[ -r $ZIM_HOME/init.zsh ]] && source "$ZIM_HOME/init.zsh"
 
-  source $ZIM_HOME/init.zsh
-  source $SHELL_DIR/p10k.zsh
+  if [[ -r $ZIM_HOME/modules/powerlevel10k/config/p10k-lean.zsh ]]; then
+    source "$ZIM_HOME/modules/powerlevel10k/config/p10k-lean.zsh"
+    unset POWERLEVEL9K_CONTEXT_{DEFAULT,SUDO}_{CONTENT,VISUAL_IDENTIFIER}_EXPANSION
+    POWERLEVEL9K_RIGHT_PROMPT_ELEMENTS=(${POWERLEVEL9K_RIGHT_PROMPT_ELEMENTS:#context})
+    POWERLEVEL9K_LEFT_PROMPT_ELEMENTS=(context $POWERLEVEL9K_LEFT_PROMPT_ELEMENTS)
+  fi
 else
   print -u2 'zim: zimfw.zsh is missing; run: chezmoi apply'
 fi
 
-# Up and down search history by the typed prefix.
-bindkey '^[[A' history-substring-search-up
-bindkey '^[[B' history-substring-search-down
-bindkey '^[OA' history-substring-search-up
-bindkey '^[OB' history-substring-search-down
+if (( $+widgets[history-substring-search-up] )); then
+  bindkey '^[[A' history-substring-search-up
+  bindkey '^[[B' history-substring-search-down
+  bindkey '^[OA' history-substring-search-up
+  bindkey '^[OB' history-substring-search-down
+fi
 
-# Case-insensitive, menu-style completion.
 zstyle ':completion:*' matcher-list 'm:{a-z}={A-Z}'
 zstyle ':completion:*' menu select

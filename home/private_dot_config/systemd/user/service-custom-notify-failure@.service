@@ -1,0 +1,7 @@
+[Unit]
+Description=Desktop notification on failure of user unit %i
+
+[Service]
+Type=oneshot
+Environment="PATH=%h/.local/bin:/usr/local/bin:/usr/bin:/bin"
+ExecStart=%h/.local/bin/service-custom-notify-failure %i

@@ -1,0 +1,47 @@
+#!/bin/sh
+# Generic weekly git maintenance across project repositories.
+# Installed to ~/.local/bin/service-custom-git-gc and run by service-custom-git-gc.timer.
+set -eu
+
+CONFIG_HOME="${XDG_CONFIG_HOME:-$HOME/.config}"
+STATE_HOME="${XDG_STATE_HOME:-$HOME/.local/state}"
+PROJECTS_DIR="$HOME/projects"
+
+has() { command -v "$1" >/dev/null 2>&1; }
+
+main() {
+  # shellcheck source=/dev/null
+  [ -r "$CONFIG_HOME/service-custom/config.env" ] && . "$CONFIG_HOME/service-custom/config.env"
+
+  if ! has git || [ ! -d "$PROJECTS_DIR" ]; then
+    return 0
+  fi
+
+  mkdir -p "$STATE_HOME/service-custom"
+  if has flock; then
+    exec 9>"$STATE_HOME/service-custom/git-gc.lock"
+    if ! flock -n 9; then
+      printf 'service-custom-git-gc: another instance is running\n'
+      return 0
+    fi
+  fi
+
+  processed=0
+  skipped=0
+  for repo in "$PROJECTS_DIR"/*; do
+    [ -d "$repo/.git" ] || continue
+    if [ -e "$repo/.git/index.lock" ] || [ -e "$repo/.git/gc.pid" ]; then
+      skipped=$((skipped + 1))
+      continue
+    fi
+    if git -C "$repo" maintenance run --auto --quiet 2>/dev/null; then
+      processed=$((processed + 1))
+    else
+      skipped=$((skipped + 1))
+    fi
+  done
+
+  printf 'service-custom-git-gc: maintained %d repos (skipped: %d)\n' "$processed" "$skipped"
+}
+
+main "$@"

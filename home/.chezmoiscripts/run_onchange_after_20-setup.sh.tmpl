@@ -1,0 +1,52 @@
+#!/bin/sh
+# {{ include "private_dot_config/mise/config.toml.tmpl" | sha256sum }} · {{ .profile }} · {{ .packages.mise | toJson | sha256sum }} · {{ include ".chezmoiexternal.toml.tmpl" | sha256sum }}
+{{- if eq .chezmoi.os "linux" }} · {{ include "private_dot_config/systemd/user/dotfiles-tools-update.service" | sha256sum }} · {{ include "private_dot_config/systemd/user/dotfiles-tools-update.timer" | sha256sum }} · {{ include "private_dot_config/systemd/user/yeti-monitor-off.service" | sha256sum }} · {{ include "private_dot_config/systemd/user/service-custom-user-clean.timer" | sha256sum }} · {{ include "private_dot_config/systemd/user/service-custom-git-gc.timer" | sha256sum }} · {{ include "private_dot_config/systemd/user/service-custom-health.timer" | sha256sum }}{{ end }}
+set -eu
+{{- if eq .chezmoi.os "linux" }}
+
+{{ template "as-root" }}
+
+setup_docker() {
+  command -v docker >/dev/null 2>&1 || return 0
+  if command -v systemctl >/dev/null 2>&1; then
+    unit=docker.service
+    systemctl list-unit-files docker.socket 2>/dev/null | grep -q '^docker\.socket' && unit=docker.socket
+    if ! systemctl is-enabled --quiet "$unit" 2>/dev/null || ! systemctl is-active --quiet "$unit" 2>/dev/null; then
+      as_root systemctl enable --now "$unit"
+    fi
+  fi
+  user=$(id -un)
+  getent group docker >/dev/null || as_root groupadd docker
+  getent group docker | cut -d: -f4 | tr ',' '\n' | grep -qx "$user" || as_root usermod -aG docker "$user"
+}
+
+setup_yeti_udev() {
+  command -v udevadm >/dev/null 2>&1 && command -v amixer >/dev/null 2>&1 || return 0
+  amixer_bin=$(command -v amixer)
+  rule="ACTION==\"add|change\", SUBSYSTEM==\"sound\", ENV{SOUND_INITIALIZED}==\"1\", ATTRS{idVendor}==\"b58e\", ATTRS{idProduct}==\"9e84\", RUN+=\"$amixer_bin -c \$attr{number} sset Mic playback mute\""
+  dst=/etc/udev/rules.d/90-yeti-monitor.rules
+  [ -r "$dst" ] && [ "$(cat "$dst" 2>/dev/null)" = "$rule" ] && return 0
+  printf '%s\n' "$rule" | as_root tee "$dst" >/dev/null
+  as_root udevadm control --reload-rules >/dev/null 2>&1 || true
+}
+
+setup_systemd() {
+  command -v systemctl >/dev/null 2>&1 || return 0
+  systemctl --user daemon-reload >/dev/null 2>&1 || return 0
+  systemctl --user enable --now dotfiles-tools-update.timer >/dev/null 2>&1 || true
+  systemctl --user enable --now yeti-monitor-off.service >/dev/null 2>&1 || true
+  systemctl --user enable --now service-custom-user-clean.timer service-custom-git-gc.timer service-custom-health.timer >/dev/null 2>&1 || true
+}
+{{- end }}
+
+main() {
+  command -v mise >/dev/null 2>&1 && mise install --yes
+{{- if eq .chezmoi.os "linux" }}
+  command -v fc-cache >/dev/null 2>&1 && [ -d "$HOME/.local/share/fonts" ] && fc-cache -f "$HOME/.local/share/fonts"
+  setup_docker
+  setup_yeti_udev
+  setup_systemd
+{{- end }}
+}
+
+main "$@"

@@ -3,15 +3,39 @@
 # Docs that live next to configs, such as nvim's.
 **/README.md
 
+{{ if ne .host "talos" -}}
+.config/containers/containers.conf.d/10-podman-compose.conf
+{{ end -}}
+
 # Linux only: ALSA (yeti-monitor) and the Show Me The Key launcher.
 {{ if ne .chezmoi.os "linux" -}}
 .local/bin/yeti-monitor
 .local/bin/showmethekey-toggle
 .local/share/applications/showmethekey-toggle.desktop
+.config/systemd/user/dotfiles-tools-update.service
+.config/systemd/user/dotfiles-tools-update.timer
+.config/systemd/user/yeti-monitor-off.service
+.local/bin/service-custom-user-clean
+.local/bin/service-custom-git-gc
+.local/bin/service-custom-health
+.local/bin/service-custom-notify-failure
+.config/service-custom/config.env.example
+.config/systemd/user/service-custom-user-clean.service
+.config/systemd/user/service-custom-user-clean.timer
+.config/systemd/user/service-custom-git-gc.service
+.config/systemd/user/service-custom-git-gc.timer
+.config/systemd/user/service-custom-health.service
+.config/systemd/user/service-custom-health.timer
+.config/systemd/user/service-custom-notify-failure@.service
 {{ end -}}
 
 # Inference endpoint config only where one is set (aiUrl, asked on `chezmoi init`).
 {{ if not (get . "aiUrl") -}}
 .omp/agent/local-inference.yml
 .config/opencode/opencode.json
+{{ end -}}
+
+# Native Linux Rust mold linker config only where mold and clang are installed.
+{{ if not (and (eq .chezmoi.os "linux") (lookPath "mold") (lookPath "clang")) -}}
+.cargo/config.toml
 {{ end -}}

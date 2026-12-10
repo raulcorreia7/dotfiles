@@ -1,0 +1,100 @@
+#!/bin/sh
+# Generic host health and drift attestation (Arch/CachyOS and Debian/Ubuntu).
+# Installed to ~/.local/bin/service-custom-health and run by service-custom-health.timer.
+# Usage: service-custom-health [--notify]
+set -eu
+
+CONFIG_HOME="${XDG_CONFIG_HOME:-$HOME/.config}"
+HOST_NAME=$(hostname -s 2>/dev/null || hostname)
+
+DISK_WARN_PCT=85
+BACKUP_DIR="$HOME/backups/homelab"
+BACKUP_MAX_AGE_DAYS=14
+DOTFILES_VERIFY="$HOME/projects/dotfiles/verify.sh"
+HOST_REPO="$HOME/projects/talos"
+
+ISSUES=""
+ISSUE_COUNT=0
+
+has() { command -v "$1" >/dev/null 2>&1; }
+
+add_issue() {
+  ISSUE_COUNT=$((ISSUE_COUNT + 1))
+  ISSUES="${ISSUES}• $1
+"
+  printf 'WARN: %s\n' "$1"
+}
+
+main() {
+  # shellcheck source=/dev/null
+  [ -r "$CONFIG_HOME/service-custom/config.env" ] && . "$CONFIG_HOME/service-custom/config.env"
+
+  notify=0
+  [ "${1:-}" = "--notify" ] && notify=1
+
+  use_pct=$(df --output=pcent / | awk 'NR==2 { gsub(/[^0-9]/, ""); print }')
+  [ "$use_pct" -ge "$DISK_WARN_PCT" ] && add_issue "root filesystem / is ${use_pct}% full (threshold ${DISK_WARN_PCT}%)"
+
+  failed_sys=$(systemctl --failed --no-legend --plain 2>/dev/null | awk '{print $1}' | paste -sd ',' - || true)
+  [ -n "$failed_sys" ] && add_issue "failed system units: $failed_sys"
+
+  failed_usr=$(systemctl --user --failed --no-legend --plain 2>/dev/null | awk '{print $1}' | paste -sd ',' - || true)
+  [ -n "$failed_usr" ] && add_issue "failed user units: $failed_usr"
+
+  if has pacman; then
+    pacman -Dk >/dev/null 2>&1 || add_issue "pacman -Dk reported database issues"
+    orphans=$(pacman -Qtdq 2>/dev/null | paste -sd ',' - || true)
+    [ -n "$orphans" ] && add_issue "pacman orphans: $orphans"
+    pacnew=$(find /etc \( -name '*.pacnew' -o -name '*.pacsave' \) 2>/dev/null | paste -sd ',' - || true)
+    [ -n "$pacnew" ] && add_issue "unmerged pacnew/pacsave: $pacnew"
+    dl_dirs=$(find /var/cache/pacman/pkg -maxdepth 1 -mindepth 1 -type d -name 'download-*' 2>/dev/null | wc -l)
+    [ "$dl_dirs" -gt 0 ] && add_issue "$dl_dirs orphaned /var/cache/pacman/pkg/download-* dirs"
+  elif has dpkg; then
+    broken_pkgs=$(dpkg --audit 2>/dev/null || true)
+    [ -n "$broken_pkgs" ] && add_issue "dpkg --audit reported broken packages"
+    dpkg_new=$(find /etc \( -name '*.dpkg-new' -o -name '*.dpkg-dist' \) 2>/dev/null | paste -sd ',' - || true)
+    [ -n "$dpkg_new" ] && add_issue "unmerged dpkg config files: $dpkg_new"
+  fi
+
+  if systemctl is-active systemd-resolved.service >/dev/null 2>&1 && has resolvectl; then
+    resolved_line=$(resolvectl status 2>/dev/null | awk '/Protocols:/{print; exit}' || true)
+    case "$resolved_line" in
+      *-LLMNR*DNSOverTLS=opportunistic* | *DNSOverTLS=opportunistic*-LLMNR*) ;;
+      *) add_issue "systemd-resolved protocols unexpected: $resolved_line" ;;
+    esac
+    if has ss && ss -tulpn 2>/dev/null | grep -q ':5355'; then
+      add_issue "LLMNR port 5355 is listening"
+    fi
+  fi
+
+  if [ -d "$HOME/.local/bin" ]; then
+    broken=$(find "$HOME/.local/bin" -xtype l 2>/dev/null | paste -sd ',' - || true)
+    [ -n "$broken" ] && add_issue "broken symlinks in ~/.local/bin: $broken"
+  fi
+
+  if [ -d "$BACKUP_DIR" ] && [ -n "$(find "$BACKUP_DIR" -maxdepth 1 -type f -print -quit 2>/dev/null)" ]; then
+    if [ -z "$(find "$BACKUP_DIR" -maxdepth 1 -type f -mtime "-$BACKUP_MAX_AGE_DAYS" -print -quit 2>/dev/null)" ]; then
+      add_issue "no backup newer than ${BACKUP_MAX_AGE_DAYS}d in $BACKUP_DIR"
+    fi
+  fi
+
+  if [ -x "$HOST_REPO/bin/check.sh" ]; then
+    "$HOST_REPO/bin/check.sh" >/dev/null || add_issue "host config/unit drift detected (run: just -f $HOST_REPO/justfile check)"
+  fi
+
+  if [ -x "$DOTFILES_VERIFY" ]; then
+    "$DOTFILES_VERIFY" >/dev/null 2>&1 || add_issue "dotfiles verify.sh failed"
+  fi
+
+  if [ "$ISSUE_COUNT" -eq 0 ]; then
+    printf 'OK: %s health attestation passed (/: %s%% used)\n' "$HOST_NAME" "$use_pct"
+    return 0
+  fi
+
+  if [ "$notify" -eq 1 ] && has notify-send; then
+    notify-send -u normal -a "service-custom-health" "$HOST_NAME health: $ISSUE_COUNT warning(s)" "$ISSUES" || true
+  fi
+  return 1
+}
+
+main "$@"

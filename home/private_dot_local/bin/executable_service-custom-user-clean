@@ -1,0 +1,54 @@
+#!/bin/sh
+# Generic user-space weekly cache and store hygiene.
+# Installed to ~/.local/bin/service-custom-user-clean and run by service-custom-user-clean.timer.
+# Optional overrides in ~/.config/service-custom/config.env.
+set -eu
+
+CONFIG_HOME="${XDG_CONFIG_HOME:-$HOME/.config}"
+CACHE_HOME="${XDG_CACHE_HOME:-$HOME/.cache}"
+DATA_HOME="${XDG_DATA_HOME:-$HOME/.local/share}"
+STATE_HOME="${XDG_STATE_HOME:-$HOME/.local/state}"
+
+TRASH_MAX_DAYS=30
+AUR_CACHE_MAX_DAYS=14
+BROWSER_TMP_MAX_DAYS=14
+
+has() { command -v "$1" >/dev/null 2>&1; }
+
+main() {
+  # shellcheck source=/dev/null
+  [ -r "$CONFIG_HOME/service-custom/config.env" ] && . "$CONFIG_HOME/service-custom/config.env"
+
+  mkdir -p "$STATE_HOME/service-custom"
+  if has flock; then
+    exec 9>"$STATE_HOME/service-custom/user-clean.lock"
+    if ! flock -n 9; then
+      printf 'service-custom-user-clean: another instance is running\n'
+      return 0
+    fi
+  fi
+
+  if has mise; then
+    mise prune -y >/dev/null 2>&1 || true
+    mise cache clear >/dev/null 2>&1 || true
+  fi
+  has uv && { uv cache prune >/dev/null 2>&1 || true; }
+  has pnpm && { pnpm store prune >/dev/null 2>&1 || true; }
+  has flatpak && { flatpak uninstall --unused -y >/dev/null 2>&1 || true; }
+  has podman && { podman image prune -f >/dev/null 2>&1 || true; }
+  if has docker && docker info >/dev/null 2>&1; then
+    docker image prune -f >/dev/null 2>&1 || true
+  fi
+
+  for aur_dir in "$CACHE_HOME/paru/clone" "$CACHE_HOME/yay"; do
+    [ -d "$aur_dir" ] && find "$aur_dir" -maxdepth 1 -mindepth 1 -type d -mtime "+$AUR_CACHE_MAX_DAYS" -exec rm -rf -- {} +
+  done
+
+  [ -d "$DATA_HOME/Trash/files" ] && find "$DATA_HOME/Trash/files" -maxdepth 1 -mindepth 1 -mtime "+$TRASH_MAX_DAYS" -exec rm -rf -- {} +
+  [ -d "$DATA_HOME/Trash/info" ] && find "$DATA_HOME/Trash/info" -maxdepth 1 -mindepth 1 -mtime "+$TRASH_MAX_DAYS" -exec rm -f -- {} +
+  [ -d "$CONFIG_HOME/chromium-headless" ] && find "$CONFIG_HOME/chromium-headless" -maxdepth 1 -mindepth 1 -type d -name 'scoped_dir*' -mtime "+$BROWSER_TMP_MAX_DAYS" -exec rm -rf -- {} +
+
+  printf 'service-custom-user-clean: complete\n'
+}
+
+main "$@"

@@ -1,0 +1,10 @@
+[Unit]
+Description=Disable Blue Yeti direct headphone monitoring
+After=sound.target
+
+[Service]
+Type=oneshot
+ExecStart=%h/.local/bin/yeti-monitor --if-present off
+
+[Install]
+WantedBy=default.target

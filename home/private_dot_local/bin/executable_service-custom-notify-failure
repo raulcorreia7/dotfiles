@@ -1,0 +1,18 @@
+#!/bin/sh
+# Generic OnFailure handler for user systemd units.
+# Installed to ~/.local/bin/service-custom-notify-failure and called by service-custom-notify-failure@%n.service.
+set -eu
+
+main() {
+  unit="${1:-unknown-unit}"
+  host=$(hostname -s 2>/dev/null || hostname)
+  tail_log=$(journalctl --user -u "$unit" -n 6 --no-pager -o cat 2>/dev/null || true)
+
+  if command -v notify-send >/dev/null 2>&1; then
+    notify-send -u critical -a "service-custom" "$host: $unit failed" "${tail_log:-Check: journalctl --user -u $unit}" || true
+  else
+    printf '%s: %s failed\n%s\n' "$host" "$unit" "$tail_log" >&2
+  fi
+}
+
+main "$@"

@@ -1,0 +1,10 @@
+[Unit]
+Description=Run generic host health attestation weekly
+
+[Timer]
+OnCalendar=Mon *-*-* 10:00:00
+RandomizedDelaySec=15m
+Persistent=true
+
+[Install]
+WantedBy=timers.target

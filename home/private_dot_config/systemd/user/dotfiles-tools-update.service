@@ -1,0 +1,7 @@
+[Unit]
+Description=Update user-space runtimes and agent harnesses
+After=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=%h/.local/bin/dotfiles-update --tools-only
