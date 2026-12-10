@@ -1,0 +1,546 @@
+// Zellij config — tmux Ctrl+a feel with Zellij upgrades & curated plugins.
+// Managed by chezmoi (dotfiles repo).
+//
+// Highlights:
+//   Ctrl+a          tmux prefix (|, -, %, ", h/j/k/l, H/J/K/L, 1-9, c, ,, n/p, a/Tab, z, x, &, [, d, Ctrl+a)
+//   Alt+g           lock / unlock (matches tmux-keylocker; frees Ctrl+g for omp)
+//   Ctrl+a s        choose-tree (sessions / tabs / panes tree)
+//   Ctrl+a w        room (fuzzy tab switcher; also Alt+w)
+//   Ctrl+a g        sessionizer (fuzzy project session launcher)
+//   Ctrl+a /        zextract (extract URLs / paths / SHAs / commands from scrollback)
+//   Ctrl+a :        palette (fuzzy command & theme palette)
+//   Ctrl+a f / F    toggle / create floating pane (also Alt+f)
+//   Ctrl+a P/T/R/M/O  Zellij native Pane / Tab / Resize / Move / Session modes
+//   Alt+h/j/k/l, Alt+1..9, Alt+f, Alt+n, Alt+[/], Alt+=/+/-  fast unlocked actions
+//   Alt+, and Alt+. intentionally left unbound for omp.
+
+plugins {
+    zjstatus location="file:~/.local/share/zellij/plugins/zjstatus.wasm" {
+        format_left   "#[fg=#d0d0d0,bg=#303030,bold]  {session} #[bg=#1a1a1a]{tabs}"
+        format_center "#[bg=#1a1a1a]{pipe_zjhints}"
+        format_right  "#[bg=#1a1a1a]{swap_layout}{command_disk} #[fg=#505050]│ #[bg=#1a1a1a]{command_host} #[fg=#505050]│ #[bg=#1a1a1a]{datetime} {mode}"
+        format_space  "#[bg=#1a1a1a]"
+
+        border_enabled "false"
+
+        // 1-based tabs styled like tmux + rich Zellij state indicators
+        tab_normal               "#[fg=#a8a8a8,bg=#1a1a1a] {index}:{name}{floating_indicator} "
+        tab_normal_fullscreen    "#[fg=#a8a8a8,bg=#1a1a1a] {index}:{name}{fullscreen_indicator} "
+        tab_normal_sync          "#[fg=#a8a8a8,bg=#1a1a1a] {index}:{name}{sync_indicator} "
+        tab_normal_bell          "#[fg=#c06060,bg=#1a1a1a,bold] {index}:{name}{bell_indicator} "
+        tab_normal_flashing_bell "#[fg=#1a1a1a,bg=#c06060,bold] {index}:{name}{bell_indicator} "
+        tab_active               "#[fg=#d0d0d0,bg=#404040,bold] {index}:{name}{floating_indicator} "
+        tab_active_fullscreen    "#[fg=#d0d0d0,bg=#404040,bold] {index}:{name}{fullscreen_indicator} "
+        tab_active_sync          "#[fg=#d0d0d0,bg=#404040,bold] {index}:{name}{sync_indicator} "
+        tab_rename               "#[fg=#1a1a1a,bg=#b0b0b0,bold] {index}:{name} "
+        tab_zero_based_index     "false"
+
+        tab_fullscreen_indicator " 󰊓"
+        tab_sync_indicator       " 󰓦"
+        tab_floating_indicator   " 󰉈"
+        tab_bell_indicator       " 󰂚"
+
+        swap_layout_format        "#[fg=#808080,bg=#1a1a1a]{name} #[fg=#505050]│ "
+        swap_layout_hide_if_empty "true"
+
+        // Dynamic mode-aware keybinding hints from zjhints (hidden in Normal mode)
+        pipe_zjhints_format     "{output}"
+        pipe_zjhints_rendermode "raw"
+
+        // Mode chips: tmux-keylocker colors for UNLOCKED/LOCKED + crisp submode badges
+        mode_normal         "#[fg=#e0e0e0,bg=#607060,bold] UNLOCKED "
+        mode_locked         "#[fg=#e0e0e0,bg=#706060,bold] LOCKED "
+        mode_tmux           "#[fg=#1a1a1a,bg=#b0b0b0,bold] PREFIX "
+        mode_pane           "#[fg=#1a1a1a,bg=#b0b0b0,bold] PANE "
+        mode_tab            "#[fg=#1a1a1a,bg=#b0b0b0,bold] TAB "
+        mode_resize         "#[fg=#1a1a1a,bg=#b0b0b0,bold] RESIZE "
+        mode_move           "#[fg=#1a1a1a,bg=#b0b0b0,bold] MOVE "
+        mode_scroll         "#[fg=#1a1a1a,bg=#b0b0b0,bold] SCROLL "
+        mode_search         "#[fg=#1a1a1a,bg=#b0b0b0,bold] SEARCH "
+        mode_enter_search   "#[fg=#1a1a1a,bg=#b0b0b0,bold] SEARCH "
+        mode_session        "#[fg=#1a1a1a,bg=#b0b0b0,bold] SESSION "
+        mode_rename_tab     "#[fg=#1a1a1a,bg=#b0b0b0,bold] RENAME "
+        mode_rename_pane    "#[fg=#1a1a1a,bg=#b0b0b0,bold] RENAME "
+        mode_rename_session "#[fg=#1a1a1a,bg=#b0b0b0,bold] RENAME "
+
+        // Right widgets: disk used/size, short hostname, date/time
+        command_disk_command  "sh -c \"df -h / --output=used,size | awk -v OFS=/ 'NR==2 {print $1, $2}'\""
+        command_disk_format   "#[fg=#a8a8a8,bg=#1a1a1a]{stdout}"
+        command_disk_interval "15"
+
+        command_host_command  "hostname -s"
+        command_host_format   "#[fg=#a8a8a8,bg=#1a1a1a]{stdout}"
+        command_host_interval "0"
+
+        datetime          "#[fg=#a8a8a8,bg=#1a1a1a]{format}"
+        datetime_format   "%Y-%m-%d %H:%M"
+        datetime_timezone "Europe/Amsterdam"
+    }
+
+    // Auto-renames tabs (replaces "Tab #1") with Nerd Font icon + git root / cwd.
+    smart-tabs location="file:~/.local/share/zellij/plugins/zellij-smart-tabs.wasm" {
+        format "{% if program %}{{ program }} {% endif %}{% if short_git_root %}{{ short_git_root }}{% else %}{{ short_dir }}{% endif %}{% if status %} {{ status }}{% endif %}"
+        poll_interval 3
+        debounce "0.2"
+        sub {
+            program {
+                zsh      "\u{f489}"
+                bash     "\u{f489}"
+                fish     "\u{f489}"
+                sh       "\u{f489}"
+                nvim     "\u{e6ae}"
+                vim      "\u{e7c5}"
+                opencode "\u{f06a9}"
+                omp      "\u{f06a9}"
+                claude   "\u{f069}"
+                lazygit  "\u{f02a2}"
+                git      "\u{f1d3}"
+                ssh      "\u{f08c0}"
+                docker   "\u{f308}"
+                podman   "\u{f308}"
+                cargo    "\u{e7a8}"
+                rustc    "\u{e7a8}"
+                go       "\u{e627}"
+                node     "\u{f0399}"
+                bun      "\u{f0399}"
+                python   "\u{e73c}"
+                python3  "\u{e73c}"
+                yazi     "\u{f07c}"
+                btop     "\u{f0a7a}"
+                htop     "\u{f0a7a}"
+                man      "\u{f02d}"
+                less     "\u{f15c}"
+            }
+        }
+    }
+
+    // Mode-aware keybinding hints piped into zjstatus (hidden in Normal mode).
+    zjhints location="file:~/.local/share/zellij/plugins/zjhints.wasm" {
+        pipe_name "zjhints"
+        hide_in_base_mode true
+        auto_width true
+        reserve_columns 60
+        hide_shared_hints true
+        discover_hints true
+        direction_keys "letters"
+        alias_theme "unicode"
+        label_locked_mode_normal "unlock"
+        key_format  "#[fg=#1a1a1a,bg=#b0b0b0,bold] {key} "
+        desc_format "#[fg=#d0d0d0,bg=#303030] {desc} "
+        hint_spacer "#[bg=#1a1a1a] "
+        drop_indicator "#[fg=#a8a8a8,bg=#1a1a1a]…"
+        keys_go_to_tab "1-9"
+    }
+
+    choose-tree location="file:~/.local/share/zellij/plugins/zellij-choose-tree.wasm" {
+        show_plugins false
+        expanded true
+    }
+
+    room location="file:~/.local/share/zellij/plugins/room.wasm" {
+        ignore_case true
+        quick_jump true
+    }
+
+    sessionizer location="file:~/.local/share/zellij/plugins/zellij-sessionizer.wasm" {
+        cwd "/"
+        root_dirs "/home/rcorreia/projects"
+        session_layout "default"
+    }
+
+    zextract location="file:~/.local/share/zellij/plugins/zextract.wasm"
+    palette location="file:~/.local/share/zellij/plugins/zellij-palette.wasm"
+}
+
+load_plugins {
+    smart-tabs
+    zjhints
+}
+
+keybinds clear-defaults=true {
+    normal {
+        // Keep bare Ctrl keys free for shell / nvim / omp / opencode.
+        // Only Ctrl+a (tmux prefix) and Alt+... shortcuts are bound here.
+    }
+
+    locked {
+        // Every key passes through to the pane / nested session except Alt+g.
+        bind "Alt g" { SwitchToMode "Normal"; }
+    }
+
+    tmux {
+        // Send literal Ctrl+a (0x01)
+        bind "Ctrl a" { Write 1; SwitchToMode "Normal"; }
+
+        // Splits (both | / - and % / ", plus stacked v)
+        bind "|" "%" { NewPane "Right"; SwitchToMode "Normal"; }
+        bind "-" "\"" { NewPane "Down"; SwitchToMode "Normal"; }
+        bind "v" { NewPane "stacked"; SwitchToMode "Normal"; }
+
+        // Pane focus
+        bind "h" "Left"  { MoveFocus "Left";  SwitchToMode "Normal"; }
+        bind "j" "Down"  { MoveFocus "Down";  SwitchToMode "Normal"; }
+        bind "k" "Up"    { MoveFocus "Up";    SwitchToMode "Normal"; }
+        bind "l" "Right" { MoveFocus "Right"; SwitchToMode "Normal"; }
+        bind "o" { FocusNextPane; SwitchToMode "Normal"; }
+        bind ";" { FocusLastPane; SwitchToMode "Normal"; }
+
+        // Repeatable pane resize (enters Resize mode; h/j/k/l or arrows continue)
+        bind "H" { Resize "Increase Left";  SwitchToMode "Resize"; }
+        bind "J" { Resize "Increase Down";  SwitchToMode "Resize"; }
+        bind "K" { Resize "Increase Up";    SwitchToMode "Resize"; }
+        bind "L" { Resize "Increase Right"; SwitchToMode "Resize"; }
+
+        // Pane actions (tmux + Zellij floating/pin/sync)
+        bind "z" { ToggleFocusFullscreen; SwitchToMode "Normal"; }
+        bind "x" { CloseFocus; SwitchToMode "Normal"; }
+        bind "!" { BreakPane; SwitchToMode "Normal"; }
+        bind "f" { ToggleFloatingPanes; SwitchToMode "Normal"; }
+        bind "F" { NewFloatingPane; SwitchToMode "Normal"; }
+        bind "e" { TogglePaneEmbedOrFloating; SwitchToMode "Normal"; }
+        bind "i" { TogglePanePinned; SwitchToMode "Normal"; }
+        bind "y" { ToggleActiveSyncTab; SwitchToMode "Normal"; }
+
+        // Tabs (tmux windows)
+        bind "c" { NewTab; SwitchToMode "Normal"; }
+        bind "," {
+            MessagePlugin "smart-tabs" { name "set_focused_to_manual"; }
+            SwitchToMode "RenameTab"
+            TabNameInput 0
+        }
+        bind "n" { GoToNextTab; SwitchToMode "Normal"; }
+        bind "p" { GoToPreviousTab; SwitchToMode "Normal"; }
+        bind "a" "Tab" { ToggleTab; SwitchToMode "Normal"; }
+        bind "1" { GoToTab 1; SwitchToMode "Normal"; }
+        bind "2" { GoToTab 2; SwitchToMode "Normal"; }
+        bind "3" { GoToTab 3; SwitchToMode "Normal"; }
+        bind "4" { GoToTab 4; SwitchToMode "Normal"; }
+        bind "5" { GoToTab 5; SwitchToMode "Normal"; }
+        bind "6" { GoToTab 6; SwitchToMode "Normal"; }
+        bind "7" { GoToTab 7; SwitchToMode "Normal"; }
+        bind "8" { GoToTab 8; SwitchToMode "Normal"; }
+        bind "9" { GoToTab 9; SwitchToMode "Normal"; }
+        bind "<" { MoveTab "Left"; SwitchToMode "Normal"; }
+        bind ">" { MoveTab "Right"; SwitchToMode "Normal"; }
+        bind "&" { CloseTab; SwitchToMode "Normal"; }
+        bind "Space" { NextSwapLayout; SwitchToMode "Normal"; }
+
+        // Scroll / Copy / Clear
+        bind "[" { SwitchToMode "Scroll"; }
+        bind "Ctrl l" { Clear; SwitchToMode "Normal"; }
+
+        // Plugins & Pickers
+        bind "s" {
+            LaunchOrFocusPlugin "choose-tree" {
+                floating true
+                move_to_focused_tab true
+            }
+            SwitchToMode "Normal"
+        }
+        bind "w" {
+            LaunchOrFocusPlugin "room" {
+                floating true
+                move_to_focused_tab true
+            }
+            SwitchToMode "Normal"
+        }
+        bind "g" {
+            LaunchOrFocusPlugin "sessionizer" {
+                floating true
+                move_to_focused_tab true
+            }
+            SwitchToMode "Normal"
+        }
+        bind "/" {
+            LaunchOrFocusPlugin "zextract" {
+                floating true
+                move_to_focused_tab true
+            }
+            SwitchToMode "Normal"
+        }
+        bind ":" {
+            LaunchOrFocusPlugin "palette" {
+                floating true
+                move_to_focused_tab true
+            }
+            SwitchToMode "Normal"
+        }
+        bind "W" {
+            LaunchOrFocusPlugin "session-manager" {
+                floating true
+                move_to_focused_tab true
+            }
+            SwitchToMode "Normal"
+        }
+
+        // Session detach / quit
+        bind "d" { Detach; }
+        bind "Ctrl q" { Quit; }
+
+        // Native Zellij submodes when you want deep Zellij actions
+        bind "P" { SwitchToMode "Pane"; }
+        bind "T" { SwitchToMode "Tab"; }
+        bind "R" { SwitchToMode "Resize"; }
+        bind "M" { SwitchToMode "Move"; }
+        bind "O" { SwitchToMode "Session"; }
+    }
+
+    resize {
+        bind "h" "Left"  { Resize "Increase Left"; }
+        bind "j" "Down"  { Resize "Increase Down"; }
+        bind "k" "Up"    { Resize "Increase Up"; }
+        bind "l" "Right" { Resize "Increase Right"; }
+        bind "H" { Resize "Decrease Left"; }
+        bind "J" { Resize "Decrease Down"; }
+        bind "K" { Resize "Decrease Up"; }
+        bind "L" { Resize "Decrease Right"; }
+        bind "=" "+" { Resize "Increase"; }
+        bind "-" { Resize "Decrease"; }
+    }
+
+    pane {
+        bind "h" "Left"  { MoveFocus "Left"; }
+        bind "j" "Down"  { MoveFocus "Down"; }
+        bind "k" "Up"    { MoveFocus "Up"; }
+        bind "l" "Right" { MoveFocus "Right"; }
+        bind "p" { SwitchFocus; }
+        bind ";" { FocusLastPane; }
+        bind "n" { NewPane; SwitchToMode "Normal"; }
+        bind "d" { NewPane "Down"; SwitchToMode "Normal"; }
+        bind "r" { NewPane "Right"; SwitchToMode "Normal"; }
+        bind "s" { NewPane "stacked"; SwitchToMode "Normal"; }
+        bind "a" { NewFloatingPane; SwitchToMode "Normal"; }
+        bind "x" { CloseFocus; SwitchToMode "Normal"; }
+        bind "f" { ToggleFocusFullscreen; SwitchToMode "Normal"; }
+        bind "z" { TogglePaneFrames; SwitchToMode "Normal"; }
+        bind "w" { ToggleFloatingPanes; SwitchToMode "Normal"; }
+        bind "e" { TogglePaneEmbedOrFloating; SwitchToMode "Normal"; }
+        bind "c" { SwitchToMode "RenamePane"; PaneNameInput 0; }
+        bind "i" { TogglePanePinned; SwitchToMode "Normal"; }
+    }
+
+    move {
+        bind "n" "Tab" { MovePane; }
+        bind "p" { MovePaneBackwards; }
+        bind "h" "Left"  { MovePane "Left"; }
+        bind "j" "Down"  { MovePane "Down"; }
+        bind "k" "Up"    { MovePane "Up"; }
+        bind "l" "Right" { MovePane "Right"; }
+    }
+
+    tab {
+        bind "r" {
+            MessagePlugin "smart-tabs" { name "set_focused_to_manual"; }
+            SwitchToMode "RenameTab"
+            TabNameInput 0
+        }
+        bind "h" "Left" "Up" "k"    { GoToPreviousTab; }
+        bind "l" "Right" "Down" "j" { GoToNextTab; }
+        bind "n" { NewTab; SwitchToMode "Normal"; }
+        bind "x" { CloseTab; SwitchToMode "Normal"; }
+        bind "s" { ToggleActiveSyncTab; SwitchToMode "Normal"; }
+        bind "b" { BreakPane; SwitchToMode "Normal"; }
+        bind "]" { BreakPaneRight; SwitchToMode "Normal"; }
+        bind "[" { BreakPaneLeft; SwitchToMode "Normal"; }
+        bind "1" { GoToTab 1; SwitchToMode "Normal"; }
+        bind "2" { GoToTab 2; SwitchToMode "Normal"; }
+        bind "3" { GoToTab 3; SwitchToMode "Normal"; }
+        bind "4" { GoToTab 4; SwitchToMode "Normal"; }
+        bind "5" { GoToTab 5; SwitchToMode "Normal"; }
+        bind "6" { GoToTab 6; SwitchToMode "Normal"; }
+        bind "7" { GoToTab 7; SwitchToMode "Normal"; }
+        bind "8" { GoToTab 8; SwitchToMode "Normal"; }
+        bind "9" { GoToTab 9; SwitchToMode "Normal"; }
+        bind "Tab" { ToggleTab; }
+        bind "Space" { NextSwapLayout; }
+        bind "Shift Space" { PreviousSwapLayout; }
+    }
+
+    scroll {
+        bind "j" "Down" { ScrollDown; }
+        bind "k" "Up"   { ScrollUp; }
+        bind "d" "Ctrl d" { HalfPageScrollDown; }
+        bind "u" "Ctrl u" { HalfPageScrollUp; }
+        bind "Ctrl f" "PageDown" "Right" "l" { PageScrollDown; }
+        bind "Ctrl b" "PageUp" "Left" "h"    { PageScrollUp; }
+        bind "g" { ScrollToTop; }
+        bind "G" { ScrollToBottom; }
+        bind "[" { ScrollToPreviousPrompt; }
+        bind "]" { ScrollToNextPrompt; }
+        bind "m" { SelectCommandAtScrollPosition; }
+        bind "c" { CopyLastCommandOutput; SwitchToMode "Normal"; }
+        bind "e" { EditScrollback; SwitchToMode "Normal"; }
+        bind "/" "s" { SwitchToMode "EnterSearch"; SearchInput 0; }
+        bind "q" "Ctrl c" { ScrollToBottom; SwitchToMode "Normal"; }
+    }
+
+    search {
+        bind "j" "Down" { ScrollDown; }
+        bind "k" "Up"   { ScrollUp; }
+        bind "d" "Ctrl d" { HalfPageScrollDown; }
+        bind "u" "Ctrl u" { HalfPageScrollUp; }
+        bind "Ctrl f" "PageDown" "Right" "l" { PageScrollDown; }
+        bind "Ctrl b" "PageUp" "Left" "h"    { PageScrollUp; }
+        bind "n" { Search "down"; }
+        bind "N" "p" { Search "up"; }
+        bind "c" { SearchToggleOption "CaseSensitivity"; }
+        bind "w" { SearchToggleOption "Wrap"; }
+        bind "o" { SearchToggleOption "WholeWord"; }
+        bind "/" { SwitchToMode "EnterSearch"; SearchInput 0; }
+        bind "q" "Ctrl c" { ScrollToBottom; SwitchToMode "Normal"; }
+    }
+
+    entersearch {
+        bind "Ctrl c" "Esc" { SwitchToMode "Scroll"; }
+        bind "Enter" { SwitchToMode "Search"; }
+    }
+
+    renametab {
+        bind "Ctrl c" { SwitchToMode "Normal"; }
+        bind "Esc" {
+            UndoRenameTab
+            MessagePlugin "smart-tabs" { name "set_focused_to_managed"; }
+            SwitchToMode "Normal"
+        }
+    }
+
+    renamepane {
+        bind "Ctrl c" { SwitchToMode "Normal"; }
+        bind "Esc" { UndoRenamePane; SwitchToMode "Normal"; }
+    }
+
+    renamesession {
+        bind "Ctrl c" { SwitchToMode "Normal"; }
+        bind "Esc" { UndoRenameSession; SwitchToMode "Normal"; }
+    }
+
+    session {
+        bind "d" { Detach; }
+        bind "r" { SwitchToMode "RenameSession"; SessionNameInput 0; }
+        bind "w" {
+            LaunchOrFocusPlugin "session-manager" {
+                floating true
+                move_to_focused_tab true
+            }
+            SwitchToMode "Normal"
+        }
+        bind "c" {
+            LaunchOrFocusPlugin "configuration" {
+                floating true
+                move_to_focused_tab true
+            }
+            SwitchToMode "Normal"
+        }
+        bind "p" {
+            LaunchOrFocusPlugin "plugin-manager" {
+                floating true
+                move_to_focused_tab true
+            }
+            SwitchToMode "Normal"
+        }
+        bind "l" {
+            LaunchOrFocusPlugin "zellij:layout-manager" {
+                floating true
+                move_to_focused_tab true
+            }
+            SwitchToMode "Normal"
+        }
+        bind "s" {
+            LaunchOrFocusPlugin "zellij:share" {
+                floating true
+                move_to_focused_tab true
+            }
+            SwitchToMode "Normal"
+        }
+    }
+
+    shared_except "locked" {
+        // Lock toggle (matches tmux-keylocker Alt+g; frees Ctrl+g for omp)
+        bind "Alt g" { SwitchToMode "Locked"; }
+
+        // Fast no-prefix Zellij actions (Alt+, / Alt+. and Alt+Arrows left unbound for agent CLIs)
+        bind "Alt h" { MoveFocusOrTab "Left"; }
+        bind "Alt l" { MoveFocusOrTab "Right"; }
+        bind "Alt j" { MoveFocus "Down"; }
+        bind "Alt k" { MoveFocus "Up"; }
+        bind "Alt 1" { GoToTab 1; }
+        bind "Alt 2" { GoToTab 2; }
+        bind "Alt 3" { GoToTab 3; }
+        bind "Alt 4" { GoToTab 4; }
+        bind "Alt 5" { GoToTab 5; }
+        bind "Alt 6" { GoToTab 6; }
+        bind "Alt 7" { GoToTab 7; }
+        bind "Alt 8" { GoToTab 8; }
+        bind "Alt 9" { GoToTab 9; }
+        bind "Alt f" { ToggleFloatingPanes; }
+        bind "Alt n" { NewPane; }
+        bind "Alt w" {
+            LaunchOrFocusPlugin "room" {
+                floating true
+                move_to_focused_tab true
+            }
+        }
+        bind "Alt =" "Alt +" { Resize "Increase"; }
+        bind "Alt -" { Resize "Decrease"; }
+        bind "Alt [" { PreviousSwapLayout; }
+        bind "Alt ]" { NextSwapLayout; }
+    }
+
+    shared_except "locked" "tmux" {
+        bind "Ctrl a" { SwitchToMode "Tmux"; }
+    }
+
+    shared_except "normal" "locked" "entersearch" {
+        bind "Enter" { SwitchToMode "Normal"; }
+    }
+
+    shared_except "normal" "locked" "entersearch" "renametab" "renamepane" "renamesession" {
+        bind "Esc" { SwitchToMode "Normal"; }
+    }
+}
+
+// --- visual & behaviour tweaks (tmux cleanliness + Zellij polish) ---
+
+// No pane title boxes on tiled splits; sleek rounded borders on floating panes.
+pane_frames false
+ui {
+    pane_frames {
+        rounded_corners true
+        floating_border_rounded_corners true
+        hide_session_name true
+    }
+}
+
+// Session persistence (resurrect + viewport contents) & 50k scrollback.
+session_serialization true
+serialize_pane_viewport true
+scroll_buffer_size 50000
+
+// Wayland clipboard.
+copy_command "wl-copy"
+
+// Suppress popups, tips, and hover chrome.
+show_setup_screen false
+show_startup_tips false
+show_release_notes false
+mouse_hover_tips false
+mouse_hover_effects false
+swap_layout_notification false
+
+// Gray palette matching ~/.config/tmux/tmux.conf.
+theme "tmux-gray"
+themes {
+    tmux-gray {
+        fg "#d0d0d0"
+        bg "#1a1a1a"
+        black "#303030"
+        red "#c06060"
+        green "#607060"
+        yellow "#8a8060"
+        blue "#606870"
+        magenta "#706060"
+        cyan "#607070"
+        white "#d0d0d0"
+        orange "#a89070"
+    }
+}
