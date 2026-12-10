@@ -8,7 +8,7 @@ zmodule input
 zmodule termtitle
 zmodule utility
 
-# --- prompt: Powerlevel10k, configured in p10k.zsh
+# --- prompt: Powerlevel10k, configured in zsh.zsh
 zmodule romkatv/powerlevel10k --use degit
 
 # --- completion (must come after modules that add completions)

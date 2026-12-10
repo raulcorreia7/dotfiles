@@ -120,15 +120,23 @@ if shutil.which("ssh"):
 
 # Package single-owner & duplicate checks.
 pkgs = yaml.safe_load((repo / "home/.chezmoidata/packages.yaml").read_text(encoding="utf-8"))["packages"]
+common = pkgs.get("common") or []
+modern = pkgs.get("modern") or []
+work = pkgs.get("work") or {}
 all_native = set()
 for mgr in ("apt", "pacman", "aur", "brew", "cask", "snap"):
     seen = set()
-    for prof in ("base", "personal", "work"):
-        for item in pkgs.get(mgr, {}).get(prof, []) or []:
-            if item in seen:
-                errors.append(f"duplicate package '{item}' in packages.{mgr}")
-            seen.add(item)
-            all_native.add(item)
+    items = []
+    if mgr in ("pacman", "apt", "brew"):
+        items += common
+    if mgr in ("pacman", "brew"):
+        items += modern
+    items += (pkgs.get(mgr) or []) + (work.get(mgr) or [])
+    for item in items:
+        if item in seen:
+            errors.append(f"duplicate package '{item}' in packages.{mgr}")
+        seen.add(item)
+        all_native.add(item)
 
 mise_tools = set()
 for line in (repo / "home/private_dot_config/mise/config.toml.tmpl").read_text(encoding="utf-8").splitlines():
@@ -139,7 +147,6 @@ for line in (repo / "home/private_dot_config/mise/config.toml.tmpl").read_text(e
 overlap = (mise_tools & all_native) - {"mise"}
 if overlap:
     errors.append(f"owned by both packages.yaml and mise: {sorted(overlap)}")
-
 secret_re = re.compile(r"(BEGIN [A-Z ]*PRIVATE KEY|ghp_[A-Za-z0-9]{20,}|sk-[A-Za-z0-9]{20,}|AI_API_KEY=[A-Za-z0-9])")
 for rel in subprocess.check_output(["git", "-C", str(repo), "ls-files"], text=True).splitlines():
     p = repo / rel

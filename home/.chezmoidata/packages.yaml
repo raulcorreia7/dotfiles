@@ -1,7 +1,7 @@
-# Native packages per manager and profile. Every host gets base + personal (+ work on work
-# machines) + per-host extras in hosts.yaml. Rule: OS package manager first, official upstream
-# repos when newer/absent, mise only when no OS package exists (and for language runtimes),
-# official installers for coding harnesses. One owner per tool.
+# Native packages by scope and manager. Every host gets its manager's resolved list
+# (+ `work` on work machines + per-host extras in hosts.yaml).
+# Rule: OS package manager first, official repos when newer/absent, mise for runtimes &
+# distro-missing CLIs, official installers for coding harnesses. One owner per tool.
 
 repos:
   apt:
@@ -12,177 +12,105 @@ repos:
     - { name: docker, key: "https://download.docker.com/linux/ubuntu/gpg", url: "https://download.docker.com/linux/ubuntu", suite: codename, components: stable }
 
 packages:
+  # Same package name across pacman, apt, and brew (zerobrew).
+  common:
+    - mise
+    - git
+    - git-delta
+    - git-lfs
+    - curl
+    - rsync
+    - jq
+    - fzf
+    - ripgrep
+    - bat
+    - eza
+    - zoxide
+    - tealdeer
+    - age
+    - hyperfine
+    - shellcheck
+    - shfmt
+    - btop
+    - fastfetch
+    - lame
+
+  # Native on pacman & brew; installed via mise on apt (Ubuntu lacks current packages).
+  modern:
+    - zellij
+    - neovim
+    - gitui
+    - lazygit
+    - difftastic
+    - ast-grep
+    - dprint
+    - worktrunk
+    - xplr
+    - yq
+    - just
+    - sops
+    - watchexec
+    - yazi
+
+  # Manager-specific additions and distro naming differences.
+  pacman:
+    - zsh
+    - alacritty
+    - ghostty
+    - fontconfig
+    - zed
+    - github-cli
+    - unzip
+    - fd
+    - wl-clipboard
+    - alsa-utils
+    - firefox
+    - bitwarden
+    - showmethekey
+
+  aur:
+    - visual-studio-code-bin
+
   apt:
-    base:
-      - zsh
-      - alacritty
-      - mise
-      - fontconfig
-      - ca-certificates
-      - code
-      - git
-      - git-delta
-      - git-lfs
-      - gh
-      - curl
-      - rsync
-      - jq
-      - unzip
-      - fzf
-      - ripgrep
-      - fd-find
-      - bat
-      - eza
-      - zoxide
-      - tealdeer
-      - build-essential
-      - wl-clipboard
-      - alsa-utils
-    personal:
-      - age
-      - hyperfine
-      - shellcheck
-      - shfmt
-      - btop
-      - fastfetch
-      - lame
-    work:
+    - zsh
+    - alacritty
+    - fontconfig
+    - ca-certificates
+    - code
+    - gh
+    - unzip
+    - fd-find
+    - build-essential
+    - wl-clipboard
+    - alsa-utils
+
+  snap:
+    - showmethekey
+
+  brew: # macOS formulae (installed via zerobrew `zb`)
+    - gh
+    - fd
+
+  cask: # macOS GUI apps (installed via Homebrew `brew --cask`)
+    - font-jetbrains-mono-nerd-font
+    - ghostty
+    - visual-studio-code
+    - zed
+    - obsidian
+
+  work:
+    pacman:
+      - docker
+      - docker-buildx
+      - docker-compose
+    apt:
       - docker-ce
       - docker-ce-cli
       - containerd.io
       - docker-buildx-plugin
       - docker-compose-plugin
-
-  pacman:
-    base:
-      - zsh
-      - zellij
-      - alacritty
-      - ghostty
-      - mise
-      - fontconfig
-      - zed
-      - git
-      - git-delta
-      - git-lfs
-      - github-cli
-      - neovim
-      - gitui
-      - lazygit
-      - difftastic
-      - ast-grep
-      - dprint
-      - worktrunk
-      - xplr
-      - curl
-      - rsync
-      - jq
-      - yq
-      - just
-      - unzip
-      - fzf
-      - ripgrep
-      - fd
-      - bat
-      - eza
-      - zoxide
-      - tealdeer
-      - wl-clipboard
-      - alsa-utils
-    personal:
-      - firefox
-      - bitwarden
-      - age
-      - sops
-      - hyperfine
-      - watchexec
-      - yazi
-      - shellcheck
-      - shfmt
-      - btop
-      - fastfetch
-      - lame
-      - showmethekey
-    work:
-      - docker
-      - docker-buildx
-      - docker-compose
-
-  aur:
-    base:
-      - visual-studio-code-bin
-
-  brew: # macOS formulae (installed via zerobrew `zb`)
-    base:
-      - zellij
-      - mise
-      - git
-      - git-delta
-      - git-lfs
-      - gh
-      - neovim
-      - gitui
-      - lazygit
-      - difftastic
-      - ast-grep
-      - dprint
-      - worktrunk
-      - xplr
-      - curl
-      - rsync
-      - jq
-      - yq
-      - just
-      - fzf
-      - ripgrep
-      - fd
-      - bat
-      - eza
-      - zoxide
-      - tealdeer
-    personal:
-      - age
-      - sops
-      - hyperfine
-      - watchexec
-      - yazi
-      - shellcheck
-      - shfmt
-      - btop
-      - fastfetch
-      - lame
-
-  cask: # macOS GUI apps (installed via Homebrew `brew --cask`; zb does not implement casks)
-    base:
-      - font-jetbrains-mono-nerd-font
-      - ghostty
-      - visual-studio-code
-      - zed
-    personal:
-      - obsidian
-    work:
+    cask:
       - docker-desktop
-
-  snap:
-    personal:
-      - showmethekey
-
-  mise:
-    apt:
-      - ast-grep
-      - difftastic
-      - dprint
-      - gitui
-      - just
-      - lazygit
-      - neovim
-      - sops
-      - watchexec
-      - worktrunk
-      - xplr
-      - yazi
-      - yq
-      - zellij
 
 snapPlugs:
   showmethekey:

@@ -116,15 +116,9 @@ ensure_zerobrew() {
   export PATH
 }
 
-missing_zb() {
-  installed=$(zb list 2>/dev/null | awk '{print $1}' || true)
-  for pkg in "$@"; do
-    printf '%s\n' "$installed" | grep -qxF "$pkg" || echo "$pkg"
-  done
-}
-
-missing_cask() {
-  installed=$(brew list --cask -1 2>/dev/null || true)
+missing_from() {
+  installed=$1
+  shift
   for pkg in "$@"; do
     printf '%s\n' "$installed" | grep -qxF "$pkg" || echo "$pkg"
   done
@@ -134,13 +128,13 @@ main() {
   ensure_zerobrew
 
   # shellcheck disable=SC2046
-  set -- $(missing_zb {{ $brew }})
+  set -- $(missing_from "$(zb list 2>/dev/null | awk '{print $1}' || true)" {{ $brew }})
   [ "$#" -eq 0 ] || zb install "$@"
 
   # zerobrew does not implement --cask; use real Homebrew for GUI casks when available.
   if command -v brew >/dev/null 2>&1; then
     # shellcheck disable=SC2046
-    set -- $(missing_cask {{ $cask }})
+    set -- $(missing_from "$(brew list --cask -1 2>/dev/null || true)" {{ $cask }})
     [ "$#" -eq 0 ] || brew install --cask "$@"
   else
     echo "brew is not installed: skipping macOS casks ({{ $cask }})" >&2

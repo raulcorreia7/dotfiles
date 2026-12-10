@@ -10,31 +10,29 @@ install_omp_extensions() {
   else
     "$installer" >/dev/null
   fi
-  return 0
 }
 
 install_herdr_gameskins() {
-  for tool in bun lame; do
-    command -v "$tool" >/dev/null 2>&1 || return 0
-  done
+  command -v bun >/dev/null 2>&1 || return 0
 
   if ! command -v herdr-app >/dev/null 2>&1 && [ ! -x "$HOME/.local/bin/herdr-app" ] && command -v curl >/dev/null 2>&1; then
     curl -fsSL https://releases.herdr.dev/app/install.sh | sh
   fi
 
-  src="${XDG_CONFIG_HOME:-$HOME/.config}/herdr-app/mods/gameskins"
+  app_home="${XDG_CONFIG_HOME:-$HOME/.config}/herdr-app"
+  src="$app_home/mods/gameskins"
   [ -d "$src" ] || return 0
-  missing=""
-  for skin in warcraft starcraft ja2 diablo2 dota2 wow; do
-    [ -f "$src/skins/$skin/manifest.json" ] || missing="$missing $skin"
+
+  needs_publish=0
+  [ -f "$src/main.js" ] || needs_publish=1
+  for skin in warcraft starcraft1 starcraft2 wow diablo2 dota2 atelier apollo corpops; do
+    [ -f "$app_home/layouts/$skin.json" ] && [ -f "$app_home/themes/$skin.json" ] || needs_publish=1
   done
-  [ -n "$missing" ] || return 0
+  [ "$needs_publish" -eq 1 ] || return 0
   (
     cd "$src"
     bun install --frozen-lockfile
-    for skin in $missing; do
-      bun run setup "$skin"
-    done
+    bun tools/build.ts --release --publish
   )
 }
 

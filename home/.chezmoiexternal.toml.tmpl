@@ -14,12 +14,6 @@
     url = "https://github.com/alacritty/alacritty-theme.git"
     refreshPeriod = "168h"
 
-# Retired in favor of zellij; uncomment to re-enable tmux plugin manager.
-# [".config/tmux/plugins/tpm"]
-#     type = "git-repo"
-#     url = "https://github.com/tmux-plugins/tpm.git"
-#     refreshPeriod = "168h"
-
 {{ if eq .chezmoi.os "linux" -}}
 # The terminal font. macOS gets it from a Homebrew cask instead (see packages.yaml).
 [".local/share/fonts/JetBrainsMono"]
@@ -30,46 +24,22 @@
 {{ end -}}
 
 # Zellij plugins loaded by private_dot_config/zellij/config.kdl and layouts/default.kdl.
-[".local/share/zellij/plugins/zjstatus.wasm"]
+{{- $zellijPlugins := dict
+  "zjstatus.wasm"            "dj95/zjstatus"
+  "zellij-smart-tabs.wasm"   "YesYouKenSpace/zellij-smart-tabs"
+  "zjhints.wasm"             "myah-mitchell/zjhints"
+  "zellij-choose-tree.wasm"  "laperlej/zellij-choose-tree"
+  "room.wasm"                "rvcas/room"
+  "zellij-sessionizer.wasm"  "laperlej/zellij-sessionizer"
+  "zextract.wasm"            "codingfragments/zellij-zextract"
+  "zellij-palette.wasm"      "timonwong/zellij-palette"
+}}
+{{- range $file, $repo := $zellijPlugins }}
+[".local/share/zellij/plugins/{{ $file }}"]
     type = "file"
-    url = "https://github.com/dj95/zjstatus/releases/latest/download/zjstatus.wasm"
+    url = "https://github.com/{{ $repo }}/releases/latest/download/{{ $file }}"
     refreshPeriod = "168h"
-
-[".local/share/zellij/plugins/zellij-smart-tabs.wasm"]
-    type = "file"
-    url = "https://github.com/YesYouKenSpace/zellij-smart-tabs/releases/latest/download/zellij-smart-tabs.wasm"
-    refreshPeriod = "168h"
-
-[".local/share/zellij/plugins/zjhints.wasm"]
-    type = "file"
-    url = "https://github.com/myah-mitchell/zjhints/releases/latest/download/zjhints.wasm"
-    refreshPeriod = "168h"
-
-[".local/share/zellij/plugins/zellij-choose-tree.wasm"]
-    type = "file"
-    url = "https://github.com/laperlej/zellij-choose-tree/releases/latest/download/zellij-choose-tree.wasm"
-    refreshPeriod = "168h"
-
-[".local/share/zellij/plugins/room.wasm"]
-    type = "file"
-    url = "https://github.com/rvcas/room/releases/latest/download/room.wasm"
-    refreshPeriod = "168h"
-
-[".local/share/zellij/plugins/zellij-sessionizer.wasm"]
-    type = "file"
-    url = "https://github.com/laperlej/zellij-sessionizer/releases/latest/download/zellij-sessionizer.wasm"
-    refreshPeriod = "168h"
-
-[".local/share/zellij/plugins/zextract.wasm"]
-    type = "file"
-    url = "https://github.com/codingfragments/zellij-zextract/releases/latest/download/zextract.wasm"
-    refreshPeriod = "168h"
-
-[".local/share/zellij/plugins/zellij-palette.wasm"]
-    type = "file"
-    url = "https://github.com/timonwong/zellij-palette/releases/latest/download/zellij-palette.wasm"
-    refreshPeriod = "168h"
-
+{{ end }}
 # My own extension and mod repos; fetched weekly (or on dotfiles-update) instead of every apply.
 [".local/share/omp-extensions"]
     type = "git-repo"

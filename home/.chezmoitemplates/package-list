@@ -1,9 +1,14 @@
-{{- /* Packages for one manager, space-separated: base + personal (+ work on work machines) + this host. */ -}}
-{{- $base := dig .manager "base" (list) .data.packages -}}
-{{- $personal := dig .manager "personal" (list) .data.packages -}}
-{{- $work := list -}}
-{{- if eq .data.profile "work" -}}
-{{- $work = dig .manager "work" (list) .data.packages -}}
+{{- /* Space-separated packages for one manager: shared + manager-specific (+ work on work profile) + host extras. */ -}}
+{{- $pkgs := list -}}
+{{- if has .manager (list "pacman" "apt" "brew") -}}
+{{-   $pkgs = concat $pkgs (.data.packages.common | default (list)) -}}
 {{- end -}}
-{{- $host := dig .data.host "packages" .manager (list) .data.hosts -}}
-{{- concat $base $personal $work $host | join " " -}}
+{{- if has .manager (list "pacman" "brew") -}}
+{{-   $pkgs = concat $pkgs (.data.packages.modern | default (list)) -}}
+{{- end -}}
+{{- $pkgs = concat $pkgs (get .data.packages .manager | default (list)) -}}
+{{- if eq .data.profile "work" -}}
+{{-   $pkgs = concat $pkgs (dig "work" .manager (list) .data.packages) -}}
+{{- end -}}
+{{- $pkgs = concat $pkgs (dig .data.host "packages" .manager (list) .data.hosts) -}}
+{{- $pkgs | join " " -}}

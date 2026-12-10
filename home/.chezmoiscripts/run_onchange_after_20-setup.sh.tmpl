@@ -1,6 +1,11 @@
 #!/bin/sh
-# {{ include "private_dot_config/mise/config.toml.tmpl" | sha256sum }} · {{ .profile }} · {{ .packages.mise | toJson | sha256sum }} · {{ include ".chezmoiexternal.toml.tmpl" | sha256sum }}
-{{- if eq .chezmoi.os "linux" }} · {{ include "private_dot_config/systemd/user/dotfiles-tools-update.service" | sha256sum }} · {{ include "private_dot_config/systemd/user/dotfiles-tools-update.timer" | sha256sum }} · {{ include "private_dot_config/systemd/user/yeti-monitor-off.service" | sha256sum }} · {{ include "private_dot_config/systemd/user/service-custom-user-clean.timer" | sha256sum }} · {{ include "private_dot_config/systemd/user/service-custom-git-gc.timer" | sha256sum }} · {{ include "private_dot_config/systemd/user/service-custom-health.timer" | sha256sum }}{{ end }}
+# mise {{ include "private_dot_config/mise/config.toml.tmpl" | sha256sum }} · {{ .profile }} · {{ .packages.modern | toJson | sha256sum }}
+# externals {{ include ".chezmoiexternal.toml.tmpl" | sha256sum }}
+{{- if eq .chezmoi.os "linux" }}
+{{-   range glob (joinPath .chezmoi.sourceDir "private_dot_config/systemd/user/*") }}
+# unit {{ base . }} {{ include . | sha256sum }}
+{{-   end }}
+{{- end }}
 set -eu
 {{- if eq .chezmoi.os "linux" }}
 
@@ -32,10 +37,13 @@ setup_yeti_udev() {
 
 setup_systemd() {
   command -v systemctl >/dev/null 2>&1 || return 0
+  unit_dir="${XDG_CONFIG_HOME:-$HOME/.config}/systemd/user"
+  [ -d "$unit_dir" ] || return 0
   systemctl --user daemon-reload >/dev/null 2>&1 || return 0
-  systemctl --user enable --now dotfiles-tools-update.timer >/dev/null 2>&1 || true
-  systemctl --user enable --now yeti-monitor-off.service >/dev/null 2>&1 || true
-  systemctl --user enable --now service-custom-user-clean.timer service-custom-git-gc.timer service-custom-health.timer >/dev/null 2>&1 || true
+  for unit in "$unit_dir"/*.timer "$unit_dir"/yeti-monitor-off.service; do
+    [ -f "$unit" ] || continue
+    systemctl --user enable --now "$(basename "$unit")" >/dev/null 2>&1 || true
+  done
 }
 {{- end }}
 

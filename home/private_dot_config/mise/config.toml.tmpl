@@ -15,6 +15,8 @@ uv = "latest"
 "aqua:boyter/scc" = "latest"
 "aqua:microsoft/tgrep" = "latest"
 "aqua:moonrepo/moon" = "latest"
-{{- range dig $manager (list) .packages.mise }}
+{{- if eq $manager "apt" }}
+{{-   range .packages.modern }}
 {{ . }} = "latest"
+{{-   end }}
 {{- end }}
