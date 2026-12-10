@@ -1,15 +1,16 @@
 #!/bin/sh
-# Starts Show Me The Key with only its keys window, or stops it when it is running.
-# Bound to Meta+Shift+K on KDE (run_onchange_after_30-kde-defaults.sh.tmpl).
-# Keys window: press both Ctrl keys to toggle click-through (move or resize it while clickable),
-# both Alt keys to pause.
 set -eu
 
-pattern='(^|/)showmethekey-gtk( |$)'
-if pgrep -f "$pattern" >/dev/null; then
-  pkill -f "$pattern"
-elif command -v showmethekey-gtk >/dev/null 2>&1; then
-  exec showmethekey-gtk -A -k # Arch package
-else
-  exec /snap/bin/showmethekey -A -k # snap; /snap/bin may be missing from the desktop PATH
-fi
+main() {
+  pattern='(^|/)showmethekey-gtk( |$)'
+  if pgrep -f "$pattern" >/dev/null; then
+    pkill -f "$pattern"
+  elif command -v showmethekey-gtk >/dev/null 2>&1; then
+    exec showmethekey-gtk -A -k
+  else
+    # /snap/bin may be missing from desktop PATH on Ubuntu.
+    exec /snap/bin/showmethekey -A -k
+  fi
+}
+
+main "$@"

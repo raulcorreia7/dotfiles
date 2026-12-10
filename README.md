@@ -1,121 +1,46 @@
 # dotfiles
 
-Personal dotfiles, managed with [chezmoi](https://www.chezmoi.io). Files in `home/`
-are copied into `$HOME`; no symlinks.
+Personal dotfiles managed with [chezmoi](https://www.chezmoi.io) (`home/` → `$HOME`, no symlinks).
 
-## Install
+## Quickstart
 
 ```sh
-git clone https://github.com/raulcorreia7/dotfiles.git   # anywhere
+git clone https://github.com/raulcorreia7/dotfiles.git
 ./dotfiles/install.sh
 ```
 
-This installs chezmoi if needed, asks once for the host name, profile (`personal` or
-`work`) and git identity, installs packages, and copies the files. The answers stay on the
-machine, in `~/.config/chezmoi/chezmoi.toml`; edit that file to change one later.
+Installs chezmoi if missing, prompts once for host (`talos` / `p14s` / `work-laptop`), profile
+(`personal` / `work`), git identity, and optional inference URL, then installs OS packages, `mise`
+runtimes, configs, daily update timer, and Yeti monitor auto-disable service/udev rule.
 
-To see what would change before anything is written, install chezmoi yourself, run
-`chezmoi init --source ./dotfiles`, then `chezmoi diff` (and `chezmoi apply` when happy).
+Optional official coding harnesses (all user-space, self-updating):
 
-## Use
+```sh
+curl -fsSL https://opencode.ai/v2/install | bash -s -- --no-modify-path
+curl -fsSL https://claude.ai/install.sh | bash
+curl -fsSL https://chatgpt.com/codex/install.sh | sh
+curl -fsSL https://omp.sh/install | sh -s -- --binary
+```
+
+## Day-to-day
 
 | Task | Command |
 | --- | --- |
-| See how this machine differs from the repo | `chezmoi diff` |
-| Update everything to the latest | `dotfiles-update` |
-| Install repo changes after `git pull` | `chezmoi apply` |
-| Edit a managed file | `chezmoi edit <file>`, then `chezmoi apply` |
-| Take an edit made in `$HOME` back into the repo | `chezmoi re-add` |
-| Open the repo | `chezmoi cd` |
+| Diff home vs repo | `chezmoi diff` |
+| Apply repo changes | `chezmoi apply` |
+| Pull live edits back | `chezmoi re-add` |
+| Update dotfiles + tools | `dotfiles-update` |
+| Verify repo (add `--home` for live `$HOME`) | `./verify.sh` |
 
-After `re-add`, review `git diff` and commit what is shared.
+## Ownership (one owner per tool)
 
-## Layout
+- **OS packages** (`home/.chezmoidata/packages.yaml`, `hosts.yaml`): native tools via `pacman`/`paru`, `apt` (+ official upstream repos/snap), or `zerobrew` (`zb`) + `brew --cask` on macOS.
+- **Runtimes & distro-missing CLIs** (`home/private_dot_config/mise/config.toml.tmpl`): `mise` (`latest`/`lts`, zero pins).
+- **Coding harnesses**: official user-space installers (`~/.local/bin`, `~/.opencode/bin`). Daily `dotfiles-tools-update.timer` runs `dotfiles-update --tools-only` for `mise`, `hc`, `zimfw`, and `tpm`.
+- **Agent rules & skills**: managed by `agent-skills`, not here.
 
-```
-install.sh                            bootstrap
-.chezmoiroot                          source state is home/
-home/
-  .chezmoi.toml.tmpl                  the questions asked once per machine
-  .chezmoidata/packages.yaml          packages by manager and profile
-  .chezmoidata/hosts.yaml             extra packages per host
-  .chezmoiexternal.toml.tmpl          zimfw, themes, font, tpm: fetched, not stored
-  .chezmoiignore                      what an OS skips
-  .chezmoitemplates/                  shared template snippets
-  .chezmoiscripts/                    packages, runtimes, font cache, KDE defaults
-  private_dot_config/shell/           shell runtime and prompt
-  private_dot_config/shell/conf.d/    one file per tool: fzf, mise, nnn, zoxide, ...
-  private_dot_config/<app>/           app configs; most load a local file (see "This machine only")
-  private_dot_local/bin/              our scripts: dotfiles-update, yeti-monitor
-  private_dot_ssh/                    ssh defaults; no hosts
-  dot_omp/                            omp config; extensions come from my omp-extensions repo (run_after script)
-```
+## Local overrides in `~/` (never tracked)
 
-Names: `dot_x` is `.x`; `private_` keeps it owner-only (0700 for directories); `executable_`,
-`modify_` and `.tmpl` set how a file is installed.
-
-## Machines
-
-| Host | OS | Profile |
-| --- | --- | --- |
-| `talos` | Arch | personal |
-| `p14s` | Arch | personal |
-| `work-laptop` | Ubuntu | work |
-
-Every machine gets the `personal` packages; `work` machines also get the `work` ones. To add
-packages (or an apt repository) for one machine only, put them under its name in
-`home/.chezmoidata/hosts.yaml`.
-
-## SSH
-
-The repo never holds hosts. `~/.ssh/config` gets one line, `Include ~/.ssh/config.d/*`, and
-shared defaults live in `config.d/zz-defaults`. Put each machine's own entries in
-`~/.ssh/config.d/hosts` yourself; chezmoi leaves that file alone.
-
-## Tools
-
-Use the OS package manager first (`home/.chezmoidata/packages.yaml`). Where upstream runs its
-own apt repository or PPA and it beats the distro (gh, eza, mise), that repository is added too. Only
-where a manager has no package does `mise` supply the tool: today that is neovim, gitui and
-difftastic on apt, while Arch and Homebrew install them natively. Runtimes (node, go, python,
-rust, ...) always come from `mise` (`home/private_dot_config/mise/config.toml.tmpl`).
-A desktop app that apt, upstream and `mise` all lack comes from a snap on apt machines (`snap` in
-`packages.yaml`; today only showmethekey, which Arch gets from pacman).
-
-Nothing is pinned. zimfw, its modules, the terminal font, the alacritty themes and tmux
-plugins are fetched from upstream's latest (`home/.chezmoiexternal.toml.tmpl`) and refreshed
-weekly by `chezmoi apply`, or at once by `dotfiles-update`.
-
-## Changing things
-
-- **App config:** `chezmoi add <file>`.
-- **Tool:** add it to `home/.chezmoidata/packages.yaml`, under each manager that has it. If
-  apt lacks it, list it under `packages.mise.apt` too.
-- **Runtime:** add it to the mise config.
-- **Script:** `home/private_dot_local/bin/executable_<name>`.
-- **Alias:** `home/dot_alias`.
-- **Shell setup for a tool:** a new file in `home/private_dot_config/shell/conf.d/`, loaded in
-  name order. Write settings as defaults (`: "${VAR:=value}"`) so `env.local` can override them.
-- **Work or one host only:** make the file a `.tmpl` and wrap it in
-  `{{ if eq .profile "work" }}` (or `.host`), or list it in `home/.chezmoiignore`.
-
-## This machine only
-
-Each config loads a local file of yours when it exists. chezmoi never writes, reads or commits
-these, so you can change one machine without touching the repo. Each wins over the shared settings.
-
-| What | Your file |
-| --- | --- |
-| Shell variables (loaded first, so `conf.d` defaults yield to them) | `~/.config/shell/env.local` |
-| Shell aliases | `~/.alias.local` |
-| Shell setup | any `*.sh` in `~/.config/shell/conf.d/`; name it `zz-*.sh` to run last |
-| git | `~/.config/git/config.local` |
-| tmux | `~/.config/tmux/tmux.local.conf` |
-| alacritty | `~/.config/alacritty/local.toml` |
-| ghostty | `~/.config/ghostty/config.local` |
-| mise tools | `~/.config/mise/config.local.toml` |
-| neovim plugins | any new file in `~/.config/nvim/lua/plugins/` |
-| ssh hosts | `~/.ssh/config.d/hosts` |
-
-superfile and opencode have no include. Edit their files in place: `chezmoi diff` shows the
-change, `chezmoi apply` asks before overwriting it, and `chezmoi re-add` moves it into the repo.
+- Shell: `~/.config/shell/env.local`, `~/.alias.local`, `~/.config/shell/local.d/*.sh`
+- Apps: `~/.config/git/config.local`, `~/.config/tmux/tmux.local.conf`, `~/.config/alacritty/local.toml`, `~/.config/ghostty/config.local`, `~/.config/mise/config.local.toml`, `~/.config/nvim/lua/plugins/*.lua`, `~/.ssh/config.d/*`
+- Seeded once (`create_`): `~/.omp/agent/config.yml`

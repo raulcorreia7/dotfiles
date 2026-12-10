@@ -1,0 +1,151 @@
+{{- $mgr := includeTemplate "package-manager" . | trim -}}
+{{- if eq $mgr "pacman" -}}
+{{- $pacman := includeTemplate "package-list" (dict "manager" "pacman" "data" .) -}}
+{{- $aur := includeTemplate "package-list" (dict "manager" "aur" "data" .) -}}
+#!/bin/sh
+# pacman {{ dict "pacman" $pacman "aur" $aur | toJson | sha256sum }}
+set -eu
+
+{{ template "as-root" }}
+
+main() {
+  # shellcheck disable=SC2046
+  set -- $(pacman -T {{ $pacman }} || true)
+  [ "$#" -eq 0 ] || as_root pacman -S --needed --noconfirm "$@"
+
+  # shellcheck disable=SC2046
+  set -- $(pacman -T {{ $aur }} || true)
+  [ "$#" -eq 0 ] && return 0
+  if command -v paru >/dev/null 2>&1; then
+    paru -S --needed --noconfirm "$@"
+  else
+    echo "paru is not installed: skipping AUR packages ($*)" >&2
+  fi
+}
+
+main "$@"
+{{- else if eq $mgr "apt" -}}
+{{- $apt := includeTemplate "package-list" (dict "manager" "apt" "data" .) -}}
+{{- $snap := includeTemplate "package-list" (dict "manager" "snap" "data" .) -}}
+{{- $repos := concat .repos.apt (dig .host "repos" "apt" (list) .hosts) -}}
+#!/bin/sh
+# apt {{ dict "repos" $repos "packages" $apt "snap" $snap "plugs" .snapPlugs | toJson | sha256sum }}
+set -eu
+
+{{ template "as-root" }}
+
+codename() {
+  # shellcheck source=/dev/null
+  (. /etc/os-release && echo "${UBUNTU_CODENAME:-$VERSION_CODENAME}")
+}
+
+missing() {
+  for pkg in "$@"; do
+    dpkg-query -W -f '${Status}' "$pkg" 2>/dev/null | grep -q 'install ok installed' || echo "$pkg"
+  done
+}
+
+add_repo() {
+  case "$2" in
+    *.gpg) keyring="/etc/apt/keyrings/$1.gpg" ;;
+    *) keyring="/etc/apt/keyrings/$1.asc" ;;
+  esac
+  suite="$4"
+  [ "$suite" = codename ] && suite="$(codename)"
+  list="/etc/apt/sources.list.d/$1.list"
+  line="deb [arch=$(dpkg --print-architecture) signed-by=$keyring] $3 $suite $5"
+
+  grep -rqsF --exclude="$1.list" "$3" /etc/apt/sources.list /etc/apt/sources.list.d && return 0
+  [ -s "$keyring" ] && [ "$(cat "$list" 2>/dev/null)" = "$line" ] && return 0
+
+  key_tmp="$(mktemp)"
+  curl -fsSL "$2" -o "$key_tmp"
+  as_root install -dm 755 /etc/apt/keyrings
+  for old in /etc/apt/keyrings/"$1".*; do
+    [ "$old" = "$keyring" ] || as_root rm -f "$old"
+  done
+  as_root install -m 644 "$key_tmp" "$keyring"
+  rm -f "$key_tmp"
+  echo "$line" | as_root tee "$list" >/dev/null
+  repo_added=1
+}
+install_snaps() {
+  command -v snap >/dev/null 2>&1 || return 0
+  set -- {{ $snap }}
+  for name in "$@"; do
+    snap list "$name" >/dev/null 2>&1 || as_root snap install "$name"
+  done
+{{- range $name, $plugs := .snapPlugs }}
+{{-   range $plugs }}
+  snap list {{ $name }} >/dev/null 2>&1 &&
+    ! snap connections {{ $name }} | awk -v p="{{ $name }}:{{ . }}" '$2 == p && $3 != "-" { ok = 1 } END { exit !ok }' &&
+    as_root snap connect {{ $name }}:{{ . }} || true
+{{-   end }}
+{{- end }}
+}
+
+main() {
+  repo_added=
+{{- range $repos }}
+  add_repo {{ .name }} {{ .key }} {{ .url }} {{ .suite }} {{ .components }}
+{{- end }}
+
+  # shellcheck disable=SC2046
+  set -- $(missing {{ $apt }})
+  if [ -n "$repo_added" ] || [ "$#" -gt 0 ]; then
+    as_root apt-get update -qq
+    [ "$#" -eq 0 ] || as_root apt-get install -y "$@"
+  fi
+{{- if $snap }}
+  install_snaps
+{{- end }}
+}
+
+main "$@"
+{{- else if eq $mgr "brew" -}}
+{{- $brew := includeTemplate "package-list" (dict "manager" "brew" "data" .) -}}
+{{- $cask := includeTemplate "package-list" (dict "manager" "cask" "data" .) -}}
+#!/bin/sh
+# zerobrew + cask {{ dict "brew" $brew "cask" $cask | toJson | sha256sum }}
+set -eu
+
+ensure_zerobrew() {
+  command -v zb >/dev/null 2>&1 && return 0
+  curl -fsSL https://zerobrew.rs/install | bash -s -- --no-modify-path
+  PATH="$HOME/.local/bin:/opt/zerobrew/prefix/bin:${XDG_DATA_HOME:-$HOME/.local/share}/zerobrew/prefix/bin:$PATH"
+  export PATH
+}
+
+missing_zb() {
+  installed=$(zb list 2>/dev/null | awk '{print $1}' || true)
+  for pkg in "$@"; do
+    printf '%s\n' "$installed" | grep -qxF "$pkg" || echo "$pkg"
+  done
+}
+
+missing_cask() {
+  installed=$(brew list --cask -1 2>/dev/null || true)
+  for pkg in "$@"; do
+    printf '%s\n' "$installed" | grep -qxF "$pkg" || echo "$pkg"
+  done
+}
+
+main() {
+  ensure_zerobrew
+
+  # shellcheck disable=SC2046
+  set -- $(missing_zb {{ $brew }})
+  [ "$#" -eq 0 ] || zb install "$@"
+
+  # zerobrew does not implement --cask; use real Homebrew for GUI casks when available.
+  if command -v brew >/dev/null 2>&1; then
+    # shellcheck disable=SC2046
+    set -- $(missing_cask {{ $cask }})
+    [ "$#" -eq 0 ] || brew install --cask "$@"
+  else
+    echo "brew is not installed: skipping macOS casks ({{ $cask }})" >&2
+  fi
+}
+
+main "$@"
+{{- end }}

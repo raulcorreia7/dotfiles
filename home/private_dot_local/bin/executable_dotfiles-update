@@ -1,64 +1,95 @@
 #!/bin/sh
-# dotfiles-update: bring this machine up to date with the repo and with upstream's latest.
-# Covers dotfiles, externals (zimfw, themes, font, tmux plugin manager), mise tools, zsh
-# modules and tmux plugins. System packages are left to the OS (sudo apt/pacman/brew).
 set -eu
 
-usage() {
-  cat <<'USAGE'
-Usage: dotfiles-update
-
-Brings this machine up to date: dotfiles and externals, mise tools, zsh modules, tmux plugins.
-System packages are left to the OS (sudo apt, pacman or brew).
-USAGE
-}
-
-export ZIM_HOME="${XDG_DATA_HOME:-$HOME/.local/share}/zim"
 CONFIG_DIR="${XDG_CONFIG_HOME:-$HOME/.config}"
+DATA_DIR="${XDG_DATA_HOME:-$HOME/.local/share}"
+export ZIM_HOME="$DATA_DIR/zim"
 
-step() {
-  printf '==> %s\n' "$*"
+step() { printf '==> %s\n' "$*"; }
+has() { command -v "$1" >/dev/null 2>&1; }
+
+init_path() {
+  for dir in "$HOME/.local/bin" "$DATA_DIR/mise/shims"; do
+    [ -d "$dir" ] || continue
+    case ":$PATH:" in *":$dir:"*) ;; *) PATH="$dir:$PATH" ;; esac
+  done
+  export PATH
 }
 
-has() {
-  command -v "$1" >/dev/null 2>&1
+sync_ripwire_skills() {
+  for link in "$HOME/.agents/skills"/ripwire-*; do
+    [ -L "$link" ] && [ ! -e "$link" ] || continue
+    for inst in "$DATA_DIR"/mise/installs/aqua-redhat-et-ripwire/latest/ripwire-*/skills/install.sh; do
+      [ -x "$inst" ] || continue
+      step "ripwire skills"
+      "$inst" --codex >/dev/null
+      return 0
+    done
+  done
 }
 
 update_dotfiles() {
-  step "dotfiles and externals"
-  chezmoi update --refresh-externals always
-}
-
-update_runtimes() {
-  has mise || return 0
-  step "mise tools"
-  mise upgrade
-}
-
-update_zsh_modules() {
-  has zsh && [ -r "$ZIM_HOME/zimfw.zsh" ] || return 0
-  step "zsh modules"
-  ZIM_CONFIG_FILE="$CONFIG_DIR/shell/zimrc" zsh "$ZIM_HOME/zimfw.zsh" update
-}
-
-update_tmux_plugins() {
-  plugins="$CONFIG_DIR/tmux/plugins/tpm/bin/update_plugins"
-  [ -x "$plugins" ] || return 0
-  step "tmux plugins"
-  "$plugins" all
-}
-
-main() {
-  case "${1:-}" in -h | --help) usage; return 0 ;; esac
   has chezmoi || {
     echo "dotfiles-update: chezmoi is not installed" >&2
     exit 1
   }
+  step "dotfiles and externals"
+  chezmoi update --refresh-externals always
+}
 
-  update_dotfiles
-  update_runtimes
-  update_zsh_modules
-  update_tmux_plugins
+update_mise() {
+  has mise || return 0
+  step "mise tools"
+  mise upgrade
+  sync_ripwire_skills
+}
+
+update_zerobrew() {
+  has zb || return 0
+  step "zerobrew"
+  zb upgrade
+}
+
+update_harnesses() {
+  # opencode, claude, codex, and omp self-update natively.
+  [ -x "$HOME/.local/bin/hc" ] || return 0
+  step "hc"
+  "$HOME/.local/bin/hc" update || true
+}
+
+update_plugins() {
+  if has zsh && [ -r "$ZIM_HOME/zimfw.zsh" ]; then
+    step "zsh modules"
+    ZIM_CONFIG_FILE="$CONFIG_DIR/shell/zimrc" zsh "$ZIM_HOME/zimfw.zsh" update
+  fi
+  tpm="$CONFIG_DIR/tmux/plugins/tpm/bin/update_plugins"
+  if [ -x "$tpm" ]; then
+    step "tmux plugins"
+    "$tpm" all
+  fi
+}
+
+main() {
+  tools_only=0
+  case "${1:-}" in
+    -h | --help)
+      printf 'Usage: dotfiles-update [--tools-only]\n'
+      return 0
+      ;;
+    --tools-only) tools_only=1 ;;
+    "") ;;
+    *)
+      echo "dotfiles-update: unknown option: $1" >&2
+      exit 2
+      ;;
+  esac
+
+  init_path
+  [ "$tools_only" -eq 0 ] && update_dotfiles
+  update_zerobrew
+  update_mise
+  update_harnesses
+  update_plugins
 }
 
 main "$@"

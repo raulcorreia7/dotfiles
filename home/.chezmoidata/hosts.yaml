@@ -11,6 +11,7 @@ hosts:
         - docker
         - docker-buildx
         - docker-compose
+        - rizin
   p14s: # laptop, Arch
     packages: {}
   work-laptop: # work laptop, Ubuntu, KDE

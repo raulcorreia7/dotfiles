@@ -38,3 +38,14 @@
     include = ["*.ttf"]
     refreshPeriod = "168h"
 {{ end -}}
+
+# My own extension and mod repos; fetched weekly (or on dotfiles-update) instead of every apply.
+[".local/share/omp-extensions"]
+    type = "git-repo"
+    url = "https://github.com/raulcorreia7/omp-extensions.git"
+    refreshPeriod = "168h"
+
+[".config/herdr-app/mods/gameskins"]
+    type = "git-repo"
+    url = "https://github.com/raulcorreia7/herdr-gameskins.git"
+    refreshPeriod = "168h"

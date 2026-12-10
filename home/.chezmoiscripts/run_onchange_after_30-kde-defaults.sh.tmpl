@@ -1,4 +1,3 @@
-{{- /* KDE only: alacritty as the terminal, default applications per MIME type, and app shortcuts. */ -}}
 {{- if eq .chezmoi.os "linux" -}}
 #!/bin/sh
 set -eu
@@ -19,7 +18,6 @@ has_entry() {
   return 1
 }
 
-# set_default ENTRY MIME...: skipped when the application is not installed
 set_default() {
   entry=$1
   shift
@@ -29,22 +27,19 @@ set_default() {
   done
 }
 
-set_terminal() {
-  command -v kwriteconfig6 >/dev/null 2>&1 && has_entry Alacritty.desktop || return 0
-  kwriteconfig6 --file kdeglobals --group General --key TerminalApplication --notify alacritty
-  kwriteconfig6 --file kdeglobals --group General --key TerminalService --notify Alacritty.desktop
-  kwriteconfig6 --file kglobalshortcutsrc --group services --group Alacritty.desktop --key _launch --notify "Ctrl+Alt+T"
-}
-
-# set_shortcut ENTRY KEYS: global shortcut that launches ENTRY; skipped when ENTRY is missing.
-# kglobalaccel reads it at the next login.
 set_shortcut() {
-  command -v kwriteconfig6 >/dev/null 2>&1 && has_entry "$1" || return 0
+  has_entry "$1" || return 0
   kwriteconfig6 --file kglobalshortcutsrc --group services --group "$1" --key _launch --notify "$2"
 }
 
+set_terminal() {
+  has_entry Alacritty.desktop || return 0
+  kwriteconfig6 --file kdeglobals --group General --key TerminalApplication --notify alacritty
+  kwriteconfig6 --file kdeglobals --group General --key TerminalService --notify Alacritty.desktop
+  set_shortcut Alacritty.desktop "Ctrl+Alt+T"
+}
+
 set_mime_defaults() {
-  command -v kwriteconfig6 >/dev/null 2>&1 || return 0
   set_default firefox.desktop \
     x-scheme-handler/http x-scheme-handler/https x-scheme-handler/mailto \
     text/html application/xhtml+xml application/xml text/xml application/pdf
@@ -66,7 +61,7 @@ set_mime_defaults() {
 }
 
 main() {
-  is_kde || return 0
+  is_kde && command -v kwriteconfig6 >/dev/null 2>&1 || return 0
   set_terminal
   set_mime_defaults
   set_shortcut showmethekey-toggle.desktop "Meta+Shift+K"

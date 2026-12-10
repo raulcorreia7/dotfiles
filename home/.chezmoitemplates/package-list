@@ -1,9 +1,9 @@
-{{- /* Packages for one manager, space-separated: base + personal (+ work on work machines) + this host.
-       Call: includeTemplate "package-list" (dict "manager" "apt" "data" .) */ -}}
-{{- $lists := index .data.packages .manager -}}
-{{- $hostExtras := dig .data.host "packages" .manager (list) .data.hosts -}}
-{{- $profileLists := $lists.personal -}}
+{{- /* Packages for one manager, space-separated: base + personal (+ work on work machines) + this host. */ -}}
+{{- $base := dig .manager "base" (list) .data.packages -}}
+{{- $personal := dig .manager "personal" (list) .data.packages -}}
+{{- $work := list -}}
 {{- if eq .data.profile "work" -}}
-{{- $profileLists = concat $lists.personal $lists.work -}}
+{{- $work = dig .manager "work" (list) .data.packages -}}
 {{- end -}}
-{{- concat $lists.base $profileLists $hostExtras | join " " -}}
+{{- $host := dig .data.host "packages" .manager (list) .data.hosts -}}
+{{- concat $base $personal $work $host | join " " -}}

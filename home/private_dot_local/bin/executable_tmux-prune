@@ -1,15 +1,29 @@
 #!/bin/sh
-# tmux-prune: list or kill detached tmux sessions that have been idle for N days.
-# tmux never expires sessions on its own. Attached sessions are never touched.
 set -eu
 
 usage() {
   cat <<'USAGE'
 Usage: tmux-prune [-d DAYS] [-k]
 
-Lists detached tmux sessions idle for more than DAYS (default 7).
--k  kill them instead of only listing them.
+List (or with -k, kill) detached tmux sessions idle longer than DAYS (default 7).
 USAGE
+}
+
+prune_sessions() {
+  limit=$(($1 * 86400))
+  kill=$2
+  now=$(date +%s)
+
+  tmux list-sessions -F '#{session_attached} #{session_activity} #{session_name}' 2>/dev/null |
+    while read -r attached activity name; do
+      [ "$attached" = 0 ] || continue
+      [ $((now - activity)) -gt "$limit" ] || continue
+      if [ "$kill" = 1 ]; then
+        tmux kill-session -t "=$name" && printf 'killed %s\n' "$name"
+      else
+        printf 'stale  %s (idle %sd)\n' "$name" $(((now - activity) / 86400))
+      fi
+    done
 }
 
 main() {
@@ -31,20 +45,8 @@ main() {
     ;;
   esac
 
-  command -v tmux >/dev/null 2>&1 || exit 0
-  now=$(date +%s)
-  limit=$((days * 86400))
-
-  tmux list-sessions -F '#{session_attached} #{session_activity} #{session_name}' 2>/dev/null |
-    while read -r attached activity name; do
-      [ "$attached" = 0 ] || continue
-      [ $((now - activity)) -gt "$limit" ] || continue
-      if [ "$kill" = 1 ]; then
-        tmux kill-session -t "=$name" && printf 'killed %s\n' "$name"
-      else
-        printf 'stale  %s (idle %sd)\n' "$name" $(((now - activity) / 86400))
-      fi
-    done
+  command -v tmux >/dev/null 2>&1 || return 0
+  prune_sessions "$days" "$kill"
 }
 
 main "$@"

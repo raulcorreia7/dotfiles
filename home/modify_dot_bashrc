@@ -1,6 +1,4 @@
 #!/bin/sh
-# chezmoi modify script: keep the distro's ~/.bashrc and append one line that loads the
-# shared runtime. chezmoi pipes the current file in and writes whatever this prints.
 set -eu
 
 # shellcheck disable=SC2016

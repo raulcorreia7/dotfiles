@@ -1,38 +1,34 @@
-# Native packages, per package manager and profile. Every machine gets `base` and `personal`;
-# work machines also get `work`. Then each machine adds its own extras from hosts.yaml. Installed by
-# .chezmoiscripts/run_onchange_before_10-packages-<manager>.sh.tmpl, which re-runs when this file changes.
-#
-# Rule: use the OS package manager. Add the tool's official repository when upstream runs one
-# and it is newer than the distro (`repos`). Only when a manager has no package at all does
-# mise supply it (`mise`), or, for a desktop app on apt that mise cannot install, a snap (`snap`). Runtimes (node, go, python, ...) always belong to mise:
-# private_dot_config/mise/config.toml.tmpl. One owner per tool, never two.
-#
-# Names differ by manager, so the same tool appears once per manager. Keep `base` minimal.
+# Native packages per manager and profile. Every host gets base + personal (+ work on work
+# machines) + per-host extras in hosts.yaml. Rule: OS package manager first, official upstream
+# repos when newer/absent, mise only when no OS package exists (and for language runtimes),
+# official installers for coding harnesses. One owner per tool.
 
-# Official apt repositories, added before installing. Skipped when already configured.
-# An entry with `ppa` is a Launchpad PPA, added on Ubuntu only. mise documents its PPA for
-# Ubuntu 26.04+ (https://mise.jdx.dev/installing-mise.html); Debian would need `extrepo enable mise`.
 repos:
   apt:
-    - { name: mise, ppa: jdxcode/mise }
+    - { name: mise, key: "https://mise.jdx.dev/gpg-key.pub", url: "https://mise.jdx.dev/deb", suite: stable, components: main }
     - { name: github-cli, key: "https://cli.github.com/packages/githubcli-archive-keyring.gpg", url: "https://cli.github.com/packages", suite: stable, components: main }
-    - { name: eza, key: "https://raw.githubusercontent.com/eza-community/eza/main/deb.asc", url: "http://deb.gierens.de", suite: stable, components: main }
+    - { name: eza, key: "https://raw.githubusercontent.com/eza-community/eza/main/deb.asc", url: "https://deb.gierens.de", suite: stable, components: main }
+    - { name: vscode, key: "https://packages.microsoft.com/keys/microsoft.asc", url: "https://packages.microsoft.com/repos/code", suite: stable, components: main }
     - { name: docker, key: "https://download.docker.com/linux/ubuntu/gpg", url: "https://download.docker.com/linux/ubuntu", suite: codename, components: stable }
 
 packages:
-  apt: # Debian / Ubuntu
+  apt:
     base:
-      # shell and terminal
       - zsh
       - tmux
       - alacritty
       - mise
       - fontconfig
-      # command line
+      - ca-certificates
+      - code
       - git
       - git-delta
+      - git-lfs
       - gh
       - curl
+      - rsync
+      - jq
+      - unzip
       - fzf
       - ripgrep
       - fd-find
@@ -40,40 +36,52 @@ packages:
       - eza
       - zoxide
       - tealdeer
-      # system
       - build-essential
       - wl-clipboard
-      - alsa-utils # amixer, used by yeti-monitor
+      - alsa-utils
     personal:
+      - age
+      - hyperfine
       - shellcheck
       - shfmt
       - btop
       - fastfetch
+      - lame
     work:
-      # Docker Engine, from Docker's repo: https://docs.docker.com/engine/install/ubuntu/
       - docker-ce
       - docker-ce-cli
       - containerd.io
       - docker-buildx-plugin
       - docker-compose-plugin
 
-  pacman: # Arch
+  pacman:
     base:
-      # shell and terminal
       - zsh
       - tmux
+      - zellij
       - alacritty
       - ghostty
       - mise
       - fontconfig
-      # command line
+      - zed
       - git
       - git-delta
+      - git-lfs
       - github-cli
       - neovim
       - gitui
+      - lazygit
       - difftastic
+      - ast-grep
+      - dprint
+      - worktrunk
+      - xplr
       - curl
+      - rsync
+      - jq
+      - yq
+      - just
+      - unzip
       - fzf
       - ripgrep
       - fd
@@ -81,41 +89,53 @@ packages:
       - eza
       - zoxide
       - tealdeer
-      - openai-codex
-      # system
       - wl-clipboard
-      - alsa-utils # amixer, used by yeti-monitor
+      - alsa-utils
     personal:
       - firefox
       - bitwarden
+      - age
+      - sops
+      - hyperfine
+      - watchexec
+      - yazi
       - shellcheck
       - shfmt
       - btop
       - fastfetch
-      - showmethekey # on-screen keys for screencasts; a snap on apt
+      - lame
+      - showmethekey
     work:
       - docker
       - docker-buildx
       - docker-compose
 
-  aur: # Arch, built with paru
+  aur:
     base:
       - visual-studio-code-bin
-    personal: []
-    work: []
 
-  brew: # macOS formulae
+  brew: # macOS formulae (installed via zerobrew `zb`)
     base:
-      # shell and terminal
+      - tmux
+      - zellij
       - mise
-      # command line
       - git
       - git-delta
+      - git-lfs
       - gh
       - neovim
       - gitui
+      - lazygit
       - difftastic
+      - ast-grep
+      - dprint
+      - worktrunk
+      - xplr
       - curl
+      - rsync
+      - jq
+      - yq
+      - just
       - fzf
       - ripgrep
       - fd
@@ -124,40 +144,49 @@ packages:
       - zoxide
       - tealdeer
     personal:
+      - age
+      - sops
+      - hyperfine
+      - watchexec
+      - yazi
       - shellcheck
       - shfmt
       - btop
       - fastfetch
-    work: []
+      - lame
 
-  cask: # macOS applications
+  cask: # macOS GUI apps (installed via Homebrew `brew --cask`; zb does not implement casks)
     base:
       - font-jetbrains-mono-nerd-font
       - ghostty
       - visual-studio-code
+      - zed
     personal:
       - obsidian
     work:
       - docker-desktop
 
-  # Desktop apps on apt machines that apt, upstream repos and mise all lack. Installed by
-  # run_onchange_before_15-packages-snap.sh.tmpl, which also connects the plugs in `snapPlugs`.
   snap:
-    base: []
     personal:
-      - showmethekey # on-screen keys for screencasts (Wayland); upstream ships no deb or flatpak
-    work: []
+      - showmethekey
 
-  # Tools mise supplies because that manager has no package: apt has no gitui or difftastic,
-  # and no current neovim (the PPAs carry old or pre-release builds).
   mise:
     apt:
+      - ast-grep
       - difftastic
+      - dprint
       - gitui
+      - just
+      - lazygit
       - neovim
+      - sops
+      - watchexec
+      - worktrunk
+      - xplr
+      - yazi
+      - yq
+      - zellij
 
-# Snap plugs that are not auto-connected, per snap. showmethekey reads /dev/input through them:
-# https://snapcraft.io/showmethekey
 snapPlugs:
   showmethekey:
     - raw-input
