@@ -15,7 +15,6 @@ packages:
   apt:
     base:
       - zsh
-      - tmux
       - alacritty
       - mise
       - fontconfig
@@ -57,7 +56,6 @@ packages:
   pacman:
     base:
       - zsh
-      - tmux
       - zellij
       - alacritty
       - ghostty
@@ -116,7 +114,6 @@ packages:
 
   brew: # macOS formulae (installed via zerobrew `zb`)
     base:
-      - tmux
       - zellij
       - mise
       - git

@@ -44,8 +44,6 @@ if dot_interactive; then
   dot_has zoxide && eval "$(zoxide init "$_sh")"
   dot_has wt && eval "$(command wt config shell init "$_sh")"
   unset _sh
-
-  . "$SHELL_DIR/tmux.sh"
 fi
 
 if [ -d "$SHELL_DIR/local.d" ]; then

@@ -39,3 +39,8 @@
 {{ if not (and (eq .chezmoi.os "linux") (lookPath "mold") (lookPath "clang")) -}}
 .cargo/config.toml
 {{ end -}}
+
+# Retired in favor of zellij; remove these lines to re-enable tmux.
+.config/tmux/**
+.config/shell/tmux.sh
+.local/bin/tmux-prune

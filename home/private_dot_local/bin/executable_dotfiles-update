@@ -62,11 +62,6 @@ update_plugins() {
     step "zsh modules"
     ZIM_CONFIG_FILE="$CONFIG_DIR/shell/zimrc" zsh "$ZIM_HOME/zimfw.zsh" update
   fi
-  tpm="$CONFIG_DIR/tmux/plugins/tpm/bin/update_plugins"
-  if [ -x "$tpm" ]; then
-    step "tmux plugins"
-    "$tpm" all
-  fi
 }
 
 main() {

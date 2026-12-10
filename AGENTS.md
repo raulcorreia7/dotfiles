@@ -10,7 +10,7 @@ Chezmoi dotfiles (`home/` → `$HOME`). See `README.md` for onboarding and owner
 - **Layout**:
   - `home/.chezmoiscripts/`: `10-packages`, `20-setup`, `30-kde-defaults`, `40-extras`.
   - `home/.chezmoiexternal.toml.tmpl`: third-party files, fonts, and extension repos (`168h` refresh).
-  - `home/private_dot_config/shell/`: `init.sh`, `zsh.zsh`, `zimrc`, `tmux.sh`.
+  - `home/private_dot_config/shell/`: `init.sh`, `zsh.zsh`, `zimrc`.
   - Use `create_` only for files the app mutates in place (`create_private_config.yml.tmpl`).
 
 ## Verify

@@ -101,7 +101,6 @@ override_checks = [
     (".config/shell/init.sh", ".alias.local"),
     (".config/shell/init.sh", "local.d"),
     (".config/git/config", "config.local"),
-    (".config/tmux/tmux.conf", "tmux.local.conf"),
     (".config/alacritty/alacritty.toml", "local.toml"),
     (".config/ghostty/config", "config.local"),
     (".ssh/config", "Include ~/.ssh/config.d/*"),
